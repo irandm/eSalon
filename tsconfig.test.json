@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "incremental": false,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "outDir": ".test-build",
+    "isolatedModules": false
+  },
+  "include": ["tests/**/*.ts", "lib/validation.ts"],
+  "exclude": ["node_modules"]
+}
