@@ -40,6 +40,9 @@ import {
 import { dataError } from "@/lib/errors";
 import { useWorkspaceData } from "./use-workspace-data";
 import { VenueDialog } from "./venue-dialog";
+import { EventsModule } from "./events-module";
+import { TicketsModule } from "./tickets-module";
+import { AttendanceModule } from "./attendance-module";
 type View =
   | "dashboard"
   | "venues"
@@ -75,7 +78,7 @@ export function Workspace({ initialView }: { initialView: View }) {
     selectOrganization,
     setData,
   } = workspace;
-  const { venues, events, bookings, blocks, metrics } = data;
+  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, metrics } = data;
   const org = organization?.id ?? "",
     orgName = organization?.name ?? "سازمان من",
     role = organization?.role ?? "customer";
@@ -184,7 +187,6 @@ export function Workspace({ initialView }: { initialView: View }) {
     .filter(
       (v) => filter === "all" || (filter === "active" ? v.active : !v.active),
     );
-  const filteredEvents = events.filter((e) => e.title.includes(query));
   if (status === "unconfigured")
     return (
       <main className="loading">
@@ -752,24 +754,15 @@ export function Workspace({ initialView }: { initialView: View }) {
                 </>
               )}
               {view === "events" && (
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>فهرست رویدادها</h2>
-                    <div className="search-field">
-                      <Search size={17} />
-                      <input
-                        aria-label="جستجوی رویداد"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="جستجوی رویداد…"
-                      />
-                    </div>
-                  </div>
-                  <EventTable events={filteredEvents} venues={venues} />
-                  <p className="module-note">
-                    ایجاد رویداد و فروش بلیت در مرحله بعد توسعه فعال می‌شود.
-                  </p>
-                </section>
+                <EventsModule
+                  organizationId={org}
+                  events={events}
+                  venues={venues}
+                  ticketTypes={ticketTypes}
+                  tickets={tickets}
+                  role={role}
+                  onRefresh={() => refresh(org)}
+                />
               )}
               {view === "bookings" && (
                 <section className="panel">
@@ -833,6 +826,25 @@ export function Workspace({ initialView }: { initialView: View }) {
                   </button>
                 </section>
               )}
+              {view === "tickets" && (
+                <TicketsModule
+                  events={events}
+                  ticketTypes={ticketTypes}
+                  tickets={tickets}
+                  role={role}
+                  onRefresh={() => refresh(org)}
+                />
+              )}
+              {view === "attendance" && (
+                <AttendanceModule
+                  events={events}
+                  ticketTypes={ticketTypes}
+                  tickets={tickets}
+                  attendance={attendance}
+                  role={role}
+                  onRefresh={() => refresh(org)}
+                />
+              )}
               {view === "settings" && (
                 <section className="panel settings-panel">
                   <h2>اطلاعات فضای کاری</h2>
@@ -851,15 +863,9 @@ export function Workspace({ initialView }: { initialView: View }) {
                   </p>
                 </section>
               )}
-              {["tickets", "payments", "attendance"].includes(view) && (
+              {view === "payments" && (
                 <Empty
-                  text={
-                    view === "tickets"
-                      ? "فروش بلیت و صدور QR در مرحله بعد توسعه فعال می‌شود."
-                      : view === "payments"
-                        ? "اتصال درگاه پرداخت و تأیید تراکنش در مرحله بعد توسعه فعال می‌شود."
-                        : "اسکن QR و ثبت ورود در مرحله بعد توسعه فعال می‌شود."
-                  }
+                  text="اتصال درگاه پرداخت و تأیید تراکنش در فاز بعدی تکمیل می‌شود. سفارش‌های پولی در این فاز به‌صورت در انتظار پرداخت ثبت می‌شوند."
                 />
               )}
             </>

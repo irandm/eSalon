@@ -20,12 +20,46 @@ export type Venue = {
 export type Event = {
   id: string;
   title: string;
+  description: string;
   starts_at: string;
   ends_at: string;
   capacity: number;
   status: "draft" | "published" | "cancelled";
   venue_id: string;
   organization_id: string;
+  created_at?: string;
+};
+export type EventInput = Pick<
+  Event,
+  "title" | "description" | "starts_at" | "ends_at" | "capacity" | "status" | "venue_id"
+>;
+export type TicketKind = "free" | "paid" | "vip";
+export type TicketType = {
+  id: string;
+  organization_id: string;
+  event_id: string;
+  name: string;
+  kind: TicketKind;
+  price: number;
+  capacity: number;
+};
+export type Ticket = {
+  id: string;
+  organization_id: string;
+  event_id: string;
+  ticket_type_id: string;
+  customer_id: string;
+  qr_token: string;
+  payment_id?: string | null;
+  status: "reserved" | "issued" | "cancelled";
+  created_at: string;
+};
+export type Attendance = {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  operator_id: string;
+  checked_in_at: string;
 };
 export type Booking = {
   id: string;
@@ -61,5 +95,8 @@ export type WorkspaceData = {
   events: Event[];
   bookings: Booking[];
   blocks: Availability[];
+  ticketTypes: TicketType[];
+  tickets: Ticket[];
+  attendance: Attendance[];
   metrics: Metrics;
 };

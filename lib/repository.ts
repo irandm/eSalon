@@ -1,8 +1,17 @@
 import { z } from "zod";
 import { requireSupabase } from "./supabase";
-import { venueSchema } from "./validation";
+import { eventSchema, ticketTypeSchema, venueSchema } from "./validation";
 import type { Database } from "./database.types";
-import type { Organization, Venue, VenueInput, WorkspaceData } from "./types";
+import type {
+  Event,
+  EventInput,
+  Organization,
+  Ticket,
+  TicketType,
+  Venue,
+  VenueInput,
+  WorkspaceData,
+} from "./types";
 
 const pageSize = 500;
 // Request every page in a deterministic order, avoiding PostgREST's default row cap.
@@ -21,7 +30,14 @@ export async function collectPages<T>(
     if (page.length < pageSize) return rows;
   }
 }
-type DataTable = "venues" | "events" | "bookings" | "venue_availability";
+type DataTable =
+  | "venues"
+  | "events"
+  | "bookings"
+  | "venue_availability"
+  | "ticket_types"
+  | "tickets"
+  | "attendance";
 type Row<T extends DataTable> = Database["public"]["Tables"][T]["Row"];
 async function organizationRows<T extends DataTable>(table: T, orgId: string) {
   if (!orgId) throw new Error("Missing organization");
@@ -48,11 +64,14 @@ const metricsSchema = z.object({
   seriesMonths: z.array(z.string()).length(12),
 });
 export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
-  const [venues, events, bookings, blocks, stats] = await Promise.all([
+  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, stats] = await Promise.all([
     organizationRows("venues", orgId),
     organizationRows("events", orgId),
     organizationRows("bookings", orgId),
     organizationRows("venue_availability", orgId),
+    organizationRows("ticket_types", orgId),
+    organizationRows("tickets", orgId),
+    organizationRows("attendance", orgId),
     requireSupabase().rpc("dashboard_metrics", { org: orgId }),
   ]);
   if (stats.error) throw stats.error;
@@ -61,6 +80,9 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     events: events.sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
     bookings,
     blocks,
+    ticketTypes,
+    tickets,
+    attendance,
     metrics: metricsSchema.parse(stats.data),
   };
 }
@@ -118,6 +140,82 @@ export async function persistVenue(
         .single();
   if (result.error) throw result.error;
   return result.data;
+}
+export async function persistEvent(
+  orgId: string,
+  input: EventInput,
+  existing?: Event,
+) {
+  if (!orgId) throw new Error("Missing organization");
+  const clean = eventSchema.parse(input);
+  const db = requireSupabase();
+  const result = existing
+    ? await db
+        .from("events")
+        .update(clean)
+        .eq("organization_id", orgId)
+        .eq("id", existing.id)
+        .select()
+        .single()
+    : await db
+        .from("events")
+        .insert({ ...clean, organization_id: orgId })
+        .select()
+        .single();
+  if (result.error) throw result.error;
+  return result.data;
+}
+export async function cancelEvent(orgId: string, eventId: string) {
+  const { data, error } = await requireSupabase()
+    .from("events")
+    .update({ status: "cancelled" })
+    .eq("organization_id", orgId)
+    .eq("id", eventId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+export async function createTicketType(
+  eventId: string,
+  input: { name: string; kind: "free" | "paid" | "vip"; price: number; capacity: number },
+) {
+  const clean = ticketTypeSchema.parse(input);
+  const { data, error } = await requireSupabase().rpc("create_ticket_type", {
+    p_event_id: eventId,
+    p_name: clean.name,
+    p_kind: clean.kind,
+    p_price: clean.price,
+    p_capacity: clean.capacity,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function removeTicketType(ticketTypeId: string) {
+  const { data, error } = await requireSupabase().rpc("delete_ticket_type", {
+    p_ticket_type_id: ticketTypeId,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function purchaseTickets(
+  eventId: string,
+  ticketTypeId: string,
+  quantity: number,
+) {
+  const { data, error } = await requireSupabase().rpc("purchase_tickets", {
+    p_event_id: eventId,
+    p_ticket_type_id: ticketTypeId,
+    p_quantity: quantity,
+    p_idempotency_key: crypto.randomUUID(),
+  });
+  if (error) throw error;
+  return data;
+}
+export async function checkInTicket(token: string) {
+  const { data, error } = await requireSupabase().rpc("check_in", { token });
+  if (error) throw error;
+  return data;
 }
 export async function removeVenue(orgId: string, venue: Venue) {
   const { error } = await requireSupabase()

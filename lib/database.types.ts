@@ -1,4 +1,14 @@
-import type { Venue, Event, Booking, Availability, Role } from "./types";
+import type {
+  Venue,
+  Event,
+  EventInput,
+  Booking,
+  Availability,
+  Role,
+  TicketType,
+  Ticket,
+  Attendance,
+} from "./types";
 export type Json =
   | string
   | number
@@ -31,7 +41,7 @@ export type Database = {
         Venue,
         Omit<Venue, "id" | "created_at" | "updated_at"> & { id?: string }
       >;
-      events: Table<Event>;
+      events: Table<Event, EventInput & { organization_id: string }>;
       bookings: Table<
         Booking & { organization_id: string; customer_id: string }
       >;
@@ -51,17 +61,34 @@ export type Database = {
         operator_id: string;
         checked_in_at: string;
       }>;
-      tickets: Table<{
-        id: string;
-        organization_id: string;
-        customer_id: string;
-        status: string;
-      }>;
+      tickets: Table<Ticket>;
+      ticket_types: Table<TicketType>;
     };
     Views: Record<string, never>;
     Functions: {
       create_organization: { Args: { org_name: string }; Returns: string };
       dashboard_metrics: { Args: { org: string }; Returns: Json };
+      create_ticket_type: {
+        Args: {
+          p_event_id: string;
+          p_name: string;
+          p_kind: string;
+          p_price: number;
+          p_capacity: number;
+        };
+        Returns: string;
+      };
+      delete_ticket_type: { Args: { p_ticket_type_id: string }; Returns: boolean };
+      purchase_tickets: {
+        Args: {
+          p_event_id: string;
+          p_ticket_type_id: string;
+          p_quantity: number;
+          p_idempotency_key: string;
+        };
+        Returns: Json;
+      };
+      check_in: { Args: { token: string }; Returns: string };
     };
     Enums: { app_role: Role };
     CompositeTypes: Record<string, never>;

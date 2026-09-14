@@ -7,3 +7,5 @@ out/
 !.env.example
 *.tsbuildinfo
 .test-build/
+.site-*.tgz
+.site-stage-*/

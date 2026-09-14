@@ -48,6 +48,12 @@ before(async () => {
   // The repair migration must also be safe when the original migration (or a
   // previous repair attempt) already created part of its objects.
   await db.exec(repairMigration);
+  await db.exec(
+    await readFile(
+      new URL("../supabase/migrations/0003_event_ticketing.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const user of [ownerA, ownerB, manager, operator, customer])
     await db.query("insert into auth.users(id) values($1)", [user]);
   await asUser(ownerA);
@@ -263,6 +269,65 @@ test("booking and availability exclude overlap, allow adjacency, protect history
   );
   await db.query("delete from public.venue_availability where id=$1", [block]);
 });
+test("event ticketing enforces capacity, issues free tickets and makes check-in idempotent", async () => {
+  await asUser(ownerA);
+  const event = (
+    await db.query(
+      "insert into public.events(organization_id,venue_id,title,starts_at,ends_at,capacity,status) values($1,$2,'رویداد آزمایشی','2031-04-01 09:00Z','2031-04-01 12:00Z',3,'published') returning id",
+      [orgA, venueA],
+    )
+  ).rows[0].id;
+  const freeType = (
+    await db.query(
+      "select public.create_ticket_type($1,'رایگان','free',0,2) id",
+      [event],
+    )
+  ).rows[0].id;
+  await asUser(customer);
+  const order = (
+    await db.query(
+      "select public.purchase_tickets($1,$2,1,gen_random_uuid()) order_data",
+      [event, freeType],
+    )
+  ).rows[0].order_data;
+  assert.equal(order.status, "issued");
+  const ticket = (
+    await db.query("select id,qr_token,status from public.tickets where event_id=$1", [event])
+  ).rows[0];
+  assert.equal(ticket.status, "issued");
+  await asUser(operator);
+  const firstCheckIn = (
+    await db.query("select public.check_in($1) id", [ticket.qr_token])
+  ).rows[0].id;
+  const secondCheckIn = (
+    await db.query("select public.check_in($1) id", [ticket.qr_token])
+  ).rows[0].id;
+  assert.equal(secondCheckIn, firstCheckIn);
+  await asUser(customer);
+  await denied(
+    () => db.query("select public.purchase_tickets($1,$2,2,gen_random_uuid())", [event, freeType]),
+    "23P01",
+  );
+  await asUser(ownerA);
+  const paidType = (
+    await db.query(
+      "select public.create_ticket_type($1,'ویژه','vip',250000,1) id",
+      [event],
+    )
+  ).rows[0].id;
+  await asUser(customer);
+  const paidOrder = (
+    await db.query(
+      "select public.purchase_tickets($1,$2,1,gen_random_uuid()) order_data",
+      [event, paidType],
+    )
+  ).rows[0].order_data;
+  assert.equal(paidOrder.status, "awaiting_payment");
+  assert.equal(
+    (await db.query("select status from public.tickets where ticket_type_id=$1", [paidType])).rows[0].status,
+    "reserved",
+  );
+});
 test("database aggregates exceed API row caps and exclude other tenants", async () => {
   await admin();
   await db.query(
@@ -281,7 +346,7 @@ test("database aggregates exceed API row caps and exclude other tenants", async 
   const stats = (
     await db.query("select public.dashboard_metrics($1) metrics", [orgA])
   ).rows[0].metrics;
-  assert.equal(stats.events, 1005);
+  assert.equal(stats.events, 1006);
   assert.equal(stats.revenue, 100500);
   assert.equal(
     stats.series.reduce((a, b) => a + b, 0),

@@ -19,6 +19,31 @@ export const authSchema = z.object({
   email: z.string().email("ایمیل معتبر وارد کنید"),
   password: z.string().min(8, "رمز عبور حداقل ۸ کاراکتر باشد").max(128),
 });
+export const eventSchema = z
+  .object({
+    title: z.string().trim().min(2, "عنوان رویداد حداقل دو حرف باشد").max(160),
+    description: z.string().trim().max(4000),
+    starts_at: z.string().datetime({ offset: true }),
+    ends_at: z.string().datetime({ offset: true }),
+    capacity: z.coerce.number().int().min(1).max(100000),
+    status: z.enum(["draft", "published", "cancelled"]),
+    venue_id: z.string().uuid(),
+  })
+  .refine((value) => Date.parse(value.ends_at) > Date.parse(value.starts_at), {
+    message: "زمان پایان باید بعد از زمان شروع باشد",
+    path: ["ends_at"],
+  });
+export const ticketTypeSchema = z
+  .object({
+    name: z.string().trim().min(2, "نام بلیت را وارد کنید").max(100),
+    kind: z.enum(["free", "paid", "vip"]),
+    price: z.coerce.number().int().min(0).max(1000000000000),
+    capacity: z.coerce.number().int().min(1).max(100000),
+  })
+  .refine((value) => value.kind === "free" ? value.price === 0 : value.price >= 0, {
+    message: "بلیت رایگان باید قیمت صفر داشته باشد",
+    path: ["price"],
+  });
 export function overlaps(
   aStart: string,
   aEnd: string,
