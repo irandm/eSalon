@@ -44,6 +44,7 @@ import { EventsModule } from "./events-module";
 import { TicketsModule } from "./tickets-module";
 import { AttendanceModule } from "./attendance-module";
 import { RentalModule } from "./rental-module";
+import { PaymentsModule } from "./payments-module";
 type View =
   | "dashboard"
   | "venues"
@@ -79,7 +80,7 @@ export function Workspace({ initialView }: { initialView: View }) {
     selectOrganization,
     setData,
   } = workspace;
-  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, rentalReady, metrics } = data;
+  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, rentalReady, payments, metrics } = data;
   const org = organization?.id ?? "",
     orgName = organization?.name ?? "سازمان من",
     role = organization?.role ?? "customer";
@@ -841,8 +842,12 @@ export function Workspace({ initialView }: { initialView: View }) {
                 </section>
               )}
               {view === "payments" && (
-                <Empty
-                  text="اتصال درگاه پرداخت و تأیید تراکنش در فاز بعدی تکمیل می‌شود. سفارش‌های پولی در این فاز به‌صورت در انتظار پرداخت ثبت می‌شوند."
+                <PaymentsModule
+                  payments={payments}
+                  bookings={bookings}
+                  venues={venues}
+                  role={role}
+                  onRefresh={() => refresh(org)}
                 />
               )}
             </>

@@ -10,6 +10,7 @@ import type {
   Attendance,
   Equipment,
   BookingEquipment,
+  Payment,
 } from "./types";
 export type Json =
   | string
@@ -50,14 +51,7 @@ export type Database = {
       venue_equipment: Table<Equipment>;
       booking_equipment: Table<BookingEquipment>;
       venue_availability: Table<Availability, Omit<Availability, "id">>;
-      payments: Table<{
-        id: string;
-        organization_id: string;
-        customer_id: string;
-        amount: number;
-        status: string;
-        created_at: string;
-      }>;
+      payments: Table<Payment>;
       attendance: Table<{
         id: string;
         organization_id: string;
@@ -119,6 +113,14 @@ export type Database = {
         Returns: Json;
       };
       change_booking_status: { Args: { p_booking_id: string; p_status: string }; Returns: boolean };
+      create_booking_payment: {
+        Args: { p_booking_id: string; p_provider?: string };
+        Returns: Json;
+      };
+      verify_payment_webhook: {
+        Args: { p_payment_id: string; p_provider_reference: string; p_amount: number };
+        Returns: Json;
+      };
     };
     Enums: { app_role: Role };
     CompositeTypes: Record<string, never>;

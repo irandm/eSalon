@@ -1774,6 +1774,28 @@ td small {
 .rental-table-scroll td { vertical-align: middle; }
 .booking-actions .text-button { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
 .status.pending { background: #fff5e7; color: #9a7142; }
+.payment-stack { gap: 18px; }
+.payment-intro-panel, .payment-checkout-panel, .payment-history-panel { overflow: visible; }
+.payment-provider-row { border-top: 1px solid var(--line); padding: 17px 22px 19px; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.payment-provider-row b, .payment-provider-row small { display: block; }
+.payment-provider-row b { font-size: 12px; }
+.payment-provider-row small { color: var(--muted); font-size: 10px; margin-top: 5px; }
+.payment-provider-row select { border: 1px solid var(--line); border-radius: 7px; padding: 9px 12px; background: #fff; color: var(--ink); min-width: 145px; }
+.payment-booking-list { border-top: 1px solid var(--line); }
+.payment-booking-row { display: grid; grid-template-columns: minmax(180px, 1.5fr) auto auto; gap: 14px; align-items: center; border-bottom: 1px solid var(--line); padding: 15px 22px; }
+.payment-booking-row:last-child { border-bottom: 0; }
+.payment-booking-row b, .payment-booking-row small { display: block; }
+.payment-booking-row b { font-size: 12px; }
+.payment-booking-row small { color: var(--muted); font-size: 10px; margin-top: 5px; }
+.payment-booking-row .primary.compact { display: inline-flex; align-items: center; gap: 6px; padding: 8px 11px; font-size: 11px; }
+.payment-done { display: inline-flex; align-items: center; gap: 5px; color: #4a855c; font-size: 11px; }
+.payment-history-panel table { min-width: 720px; }
+.payment-history-panel code { font-size: 10px; color: #718379; }
+@media (max-width: 700px) {
+  .payment-provider-row { align-items: stretch; flex-direction: column; }
+  .payment-booking-row { grid-template-columns: 1fr auto; }
+  .payment-booking-row .primary, .payment-booking-row .payment-done { grid-column: 1 / -1; justify-self: start; }
+}
 
 @media (max-width: 900px) {
   .rental-form { grid-template-columns: 1fr 1fr; }

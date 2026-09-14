@@ -93,6 +93,20 @@ export type BookingEquipment = {
   quantity: number;
   unit_price: number;
 };
+export type Payment = {
+  id: string;
+  organization_id: string;
+  booking_id?: string | null;
+  customer_id: string;
+  amount: number;
+  currency: "IRR" | string;
+  provider: string;
+  provider_reference?: string | null;
+  status: "pending" | "verified" | "failed" | "refunded" | string;
+  metadata?: Record<string, unknown>;
+  verified_at?: string | null;
+  created_at: string;
+};
 export type Metrics = {
   events: number;
   bookings: number;
@@ -126,5 +140,6 @@ export type WorkspaceData = {
   equipment: Equipment[];
   bookingEquipment: BookingEquipment[];
   rentalReady: boolean;
+  payments: Payment[];
   metrics: Metrics;
 };

@@ -9,6 +9,7 @@ import type {
   Ticket,
   TicketType,
   Equipment,
+  Payment,
   Venue,
   VenueInput,
   WorkspaceData,
@@ -40,7 +41,8 @@ type DataTable =
   | "tickets"
   | "attendance"
   | "venue_equipment"
-  | "booking_equipment";
+  | "booking_equipment"
+  | "payments";
 type Row<T extends DataTable> = Database["public"]["Tables"][T]["Row"];
 function isMissingRentalSchema(error: unknown) {
   if (!error || typeof error !== "object") return false;
@@ -73,7 +75,7 @@ const metricsSchema = z.object({
   seriesMonths: z.array(z.string()).length(12),
 });
 export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
-  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, stats] = await Promise.all([
+  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, payments, stats] = await Promise.all([
     organizationRows("venues", orgId),
     organizationRows("events", orgId),
     organizationRows("bookings", orgId),
@@ -81,6 +83,7 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     organizationRows("ticket_types", orgId),
     organizationRows("tickets", orgId),
     organizationRows("attendance", orgId),
+    organizationRows("payments", orgId),
     requireSupabase().rpc("dashboard_metrics", { org: orgId }),
   ]);
   if (stats.error) throw stats.error;
@@ -107,6 +110,7 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     equipment,
     bookingEquipment,
     rentalReady,
+    payments,
     metrics: metricsSchema.parse(stats.data),
   };
 }
@@ -291,6 +295,22 @@ export async function changeBookingStatus(bookingId: string, status: "confirmed"
     p_status: status,
   });
   if (error) throw error;
+  return data;
+}
+export async function createBookingPayment(bookingId: string, provider: "zarinpal" | "saman" = "zarinpal") {
+  const { data, error } = await requireSupabase().rpc("create_booking_payment", {
+    p_booking_id: bookingId,
+    p_provider: provider,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function startGatewayCheckout(paymentId: string, provider: "zarinpal" | "saman") {
+  const { data, error } = await requireSupabase().functions.invoke("payment-create", {
+    body: { paymentId, gateway: provider },
+  });
+  if (error) throw error;
+  if (!data?.redirect) throw new Error(data?.error || "پاسخ درگاه پرداخت ناقص است.");
   return data;
 }
 export async function removeVenue(orgId: string, venue: Venue) {

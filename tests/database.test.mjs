@@ -60,6 +60,12 @@ before(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL("../supabase/migrations/0005_payment_checkout.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const user of [ownerA, ownerB, manager, operator, customer])
     await db.query("insert into auth.users(id) values($1)", [user]);
   await asUser(ownerA);
@@ -375,6 +381,40 @@ test("venue rentals allocate equipment atomically and isolate customer bookings"
   await asUser(ownerB);
   assert.equal((await db.query("select * from public.bookings where id=$1", [bookingId])).rows.length, 0);
 });
+test("booking payment intents are idempotent and trusted verification checks amount", async () => {
+  await asUser(ownerA);
+  await db.query("update public.venues set price=500000 where id=$1", [venueA]);
+  await asUser(customer);
+  const rental = (
+    await db.query(
+      "select public.create_venue_rental($1,null,'2033-06-01 09:00Z','2033-06-01 13:00Z','پرداخت رزرو','[]'::jsonb) data",
+      [venueA],
+    )
+  ).rows[0].data;
+  const bookingId = rental.bookingId;
+  const first = (
+    await db.query("select public.create_booking_payment($1,'zarinpal') data", [bookingId])
+  ).rows[0].data;
+  const second = (
+    await db.query("select public.create_booking_payment($1,'saman') data", [bookingId])
+  ).rows[0].data;
+  assert.equal(first.paymentId, second.paymentId);
+  assert.equal(first.amount, 5000000);
+  await admin();
+  await denied(
+    () => db.query("select public.verify_payment_webhook($1,'REF-1',$2)", [first.paymentId, 4999999]),
+    "22023",
+  );
+  const verified = (
+    await db.query("select public.verify_payment_webhook($1,'REF-1',$2) data", [first.paymentId, 5000000])
+  ).rows[0].data;
+  assert.equal(verified.status, "verified");
+  await asUser(customer);
+  assert.equal(
+    (await db.query("select status,provider from public.payments where id=$1", [first.paymentId])).rows[0].status,
+    "verified",
+  );
+});
 test("database aggregates exceed API row caps and exclude other tenants", async () => {
   await admin();
   await db.query(
@@ -394,10 +434,10 @@ test("database aggregates exceed API row caps and exclude other tenants", async 
     await db.query("select public.dashboard_metrics($1) metrics", [orgA])
   ).rows[0].metrics;
   assert.equal(stats.events, 1006);
-  assert.equal(stats.revenue, 100500);
+  assert.equal(stats.revenue, 600500);
   assert.equal(
     stats.series.reduce((a, b) => a + b, 0),
-    100500,
+    600500,
   );
   assert.equal(stats.series.length, 12);
   await denied(() => db.query("select public.dashboard_metrics($1)", [orgB]));
