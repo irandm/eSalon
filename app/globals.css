@@ -1731,6 +1731,7 @@ td small {
 .manual-checkin { display: flex; flex-direction: column; justify-content: center; gap: 13px; }
 .manual-checkin small { color: #9aa69f; font-size: 10px; line-height: 1.8; }
 .attendance-time { display: inline-flex; align-items: center; gap: 5px; }
+.loading-actions { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 
 /* Full venue rental and equipment inventory */
 .rental-stack { gap: 18px; }

@@ -215,9 +215,20 @@ export function Workspace({ initialView }: { initialView: View }) {
         <p className="error" role="alert">
           {error}
         </p>
-        <button className="primary" onClick={() => void initialize()}>
-          تلاش دوباره
-        </button>
+        <div className="loading-actions">
+          <button className="primary" onClick={() => void initialize()}>
+            تلاش دوباره
+          </button>
+          <button
+            className="secondary"
+            onClick={async () => {
+              await supabase?.auth.signOut({ scope: "local" });
+              window.location.assign("/login/");
+            }}
+          >
+            خروج و ورود دوباره
+          </button>
+        </div>
       </main>
     );
   if (status === "signed-out")

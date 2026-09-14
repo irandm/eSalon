@@ -9,7 +9,12 @@ export function dataError(error: unknown): string {
       : 0;
   if (status === 401 || message.includes("jwt") || message.includes("refresh token"))
     return "نشست ورود شما منقضی شده است. دوباره وارد شوید.";
-  if (message.includes("failed to fetch") || message.includes("networkerror"))
+  if (
+    message.includes("failed to fetch") ||
+    message.includes("networkerror") ||
+    message.includes("network request failed") ||
+    message.includes("load failed")
+  )
     return "دسترسی مرورگر به Supabase برقرار نشد. اتصال اینترنت و آدرس Supabase را بررسی کنید.";
   const code =
     error && typeof error === "object" && "code" in error
