@@ -42,6 +42,11 @@ type DataTable =
   | "venue_equipment"
   | "booking_equipment";
 type Row<T extends DataTable> = Database["public"]["Tables"][T]["Row"];
+function isMissingRentalSchema(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String(error.code) : "";
+  return code === "PGRST205" || code === "42P01";
+}
 async function organizationRows<T extends DataTable>(table: T, orgId: string) {
   if (!orgId) throw new Error("Missing organization");
   return collectPages<Row<T>>(
@@ -67,7 +72,7 @@ const metricsSchema = z.object({
   seriesMonths: z.array(z.string()).length(12),
 });
 export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
-  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, stats] = await Promise.all([
+  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, stats] = await Promise.all([
     organizationRows("venues", orgId),
     organizationRows("events", orgId),
     organizationRows("bookings", orgId),
@@ -75,11 +80,21 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     organizationRows("ticket_types", orgId),
     organizationRows("tickets", orgId),
     organizationRows("attendance", orgId),
-    organizationRows("venue_equipment", orgId),
-    organizationRows("booking_equipment", orgId),
     requireSupabase().rpc("dashboard_metrics", { org: orgId }),
   ]);
   if (stats.error) throw stats.error;
+  let equipment: Row<"venue_equipment">[] = [];
+  let bookingEquipment: Row<"booking_equipment">[] = [];
+  let rentalReady = true;
+  try {
+    [equipment, bookingEquipment] = await Promise.all([
+      organizationRows("venue_equipment", orgId),
+      organizationRows("booking_equipment", orgId),
+    ]);
+  } catch (error) {
+    if (!isMissingRentalSchema(error)) throw error;
+    rentalReady = false;
+  }
   return {
     venues,
     events: events.sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
@@ -90,6 +105,7 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     attendance,
     equipment,
     bookingEquipment,
+    rentalReady,
     metrics: metricsSchema.parse(stats.data),
   };
 }

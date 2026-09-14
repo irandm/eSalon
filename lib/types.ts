@@ -125,5 +125,6 @@ export type WorkspaceData = {
   attendance: Attendance[];
   equipment: Equipment[];
   bookingEquipment: BookingEquipment[];
+  rentalReady: boolean;
   metrics: Metrics;
 };

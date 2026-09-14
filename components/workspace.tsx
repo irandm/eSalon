@@ -79,7 +79,7 @@ export function Workspace({ initialView }: { initialView: View }) {
     selectOrganization,
     setData,
   } = workspace;
-  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, metrics } = data;
+  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, rentalReady, metrics } = data;
   const org = organization?.id ?? "",
     orgName = organization?.name ?? "سازمان من",
     role = organization?.role ?? "customer";
@@ -773,6 +773,7 @@ export function Workspace({ initialView }: { initialView: View }) {
                   bookings={bookings}
                   equipment={equipment}
                   bookingEquipment={bookingEquipment}
+                  rentalReady={rentalReady}
                   role={role}
                   onRefresh={() => refresh(org)}
                 />

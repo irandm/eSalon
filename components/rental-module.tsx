@@ -38,6 +38,7 @@ type Props = {
   bookings: Booking[];
   equipment: Equipment[];
   bookingEquipment: BookingEquipment[];
+  rentalReady: boolean;
   role: Role;
   onRefresh: () => Promise<void>;
 };
@@ -75,6 +76,7 @@ export function RentalModule({
   bookings,
   equipment,
   bookingEquipment,
+  rentalReady,
   role,
   onRefresh,
 }: Props) {
@@ -232,6 +234,12 @@ export function RentalModule({
 
   return (
     <div className="feature-stack rental-stack">
+      {!rentalReady && (
+        <div className="inline-error" role="status">
+          <CircleAlert size={17} />
+          <span>ماژول اجاره هنوز روی پایگاه داده فعال نشده است. فایل migration/0004_venue_rentals.sql را در SQL Editor اجرا کنید.</span>
+        </div>
+      )}
       {(error || success) && (
         <div className={error ? "inline-error" : "inline-success"} role={error ? "alert" : "status"}>
           {error ? <CircleAlert size={17} /> : <Check size={17} />}
@@ -273,7 +281,7 @@ export function RentalModule({
         <div className="rental-submit-row">
           <div><span>مبلغ پایه سالن</span><b>{number(selectedVenue?.price ?? 0)} تومان</b><small>تجهیزات: {number(totalEquipment)} تومان</small></div>
           <strong className="rental-total">جمع برآوردی {number(totalEstimate)} تومان</strong>
-          <button type="button" className="primary" onClick={() => void submitRental()} disabled={busy || !venueId || !startsAt || !endsAt}>{busy ? <><LoaderCircle size={16} className="animate-spin" /> در حال ثبت…</> : <><CalendarRange size={16} /> ثبت درخواست رزرو</>}</button>
+          <button type="button" className="primary" onClick={() => void submitRental()} disabled={!rentalReady || busy || !venueId || !startsAt || !endsAt}>{busy ? <><LoaderCircle size={16} className="animate-spin" /> در حال ثبت…</> : <><CalendarRange size={16} /> ثبت درخواست رزرو</>}</button>
         </div>
       </section>
 
@@ -281,7 +289,7 @@ export function RentalModule({
         <section className="panel equipment-inventory-panel">
           <div className="panel-heading feature-heading">
             <div><h2>موجودی تجهیزات سالن‌ها</h2><p>تعداد و قیمت اجاره‌ی هر تجهیز در محاسبه‌ی رزرو استفاده می‌شود.</p></div>
-            <div className="feature-actions"><select value={inventoryVenueId} onChange={(e) => setInventoryVenueId(e.target.value)}>{venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select><button type="button" className="secondary" onClick={() => openEquipment()} disabled={!inventoryVenueId}><Plus size={16} /> افزودن تجهیز</button></div>
+            <div className="feature-actions"><select value={inventoryVenueId} onChange={(e) => setInventoryVenueId(e.target.value)}>{venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select><button type="button" className="secondary" onClick={() => openEquipment()} disabled={!rentalReady || !inventoryVenueId}><Plus size={16} /> افزودن تجهیز</button></div>
           </div>
           <div className="inventory-list">
             {inventory.map((item) => <article className={`inventory-row ${!item.active ? "inactive" : ""}`} key={item.id}><span className="inventory-icon"><Package size={17} /></span><div><b>{item.name}</b><p>{item.category} · {item.details || "بدون توضیحات"}</p></div><span>{number(item.quantity)} عدد</span><span>{number(item.unit_price)} تومان</span><span className={`status ${item.active ? "published" : "draft"}`}>{item.active ? "فعال" : "غیرفعال"}</span><div className="inventory-actions"><button type="button" className="icon-button" aria-label="ویرایش تجهیز" onClick={() => openEquipment(item)}><Pencil size={15} /></button>{item.active && <button type="button" className="icon-button danger-button" aria-label="غیرفعال‌کردن تجهیز" onClick={() => void archiveEquipment(item)} disabled={busy}><Trash2 size={15} /></button>}</div></article>)}
