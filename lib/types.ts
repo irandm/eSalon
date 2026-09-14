@@ -63,10 +63,35 @@ export type Attendance = {
 };
 export type Booking = {
   id: string;
+  organization_id: string;
+  customer_id: string;
+  event_id?: string | null;
   venue_id: string;
   starts_at: string;
   ends_at: string;
   status: string;
+  total_amount?: number;
+  customer_note?: string;
+  created_at?: string;
+};
+export type Equipment = {
+  id: string;
+  organization_id: string;
+  venue_id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit_price: number;
+  details: string;
+  active: boolean;
+  created_at?: string;
+};
+export type BookingEquipment = {
+  booking_id: string;
+  organization_id: string;
+  equipment_id: string;
+  quantity: number;
+  unit_price: number;
 };
 export type Metrics = {
   events: number;
@@ -98,5 +123,7 @@ export type WorkspaceData = {
   ticketTypes: TicketType[];
   tickets: Ticket[];
   attendance: Attendance[];
+  equipment: Equipment[];
+  bookingEquipment: BookingEquipment[];
   metrics: Metrics;
 };

@@ -43,6 +43,7 @@ import { VenueDialog } from "./venue-dialog";
 import { EventsModule } from "./events-module";
 import { TicketsModule } from "./tickets-module";
 import { AttendanceModule } from "./attendance-module";
+import { RentalModule } from "./rental-module";
 type View =
   | "dashboard"
   | "venues"
@@ -78,7 +79,7 @@ export function Workspace({ initialView }: { initialView: View }) {
     selectOrganization,
     setData,
   } = workspace;
-  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, metrics } = data;
+  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, metrics } = data;
   const org = organization?.id ?? "",
     orgName = organization?.name ?? "سازمان من",
     role = organization?.role ?? "customer";
@@ -765,52 +766,16 @@ export function Workspace({ initialView }: { initialView: View }) {
                 />
               )}
               {view === "bookings" && (
-                <section className="panel">
-                  <div className="panel-heading">
-                    <h2>تاریخچه رزروها</h2>
-                  </div>
-                  <div className="table-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>سالن</th>
-                          <th>تاریخ</th>
-                          <th>ساعت شروع</th>
-                          <th>وضعیت</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {bookings.map((b) => (
-                          <tr key={b.id}>
-                            <td>
-                              {venues.find((v) => v.id === b.venue_id)?.name ??
-                                "—"}
-                            </td>
-                            <td>{date(b.starts_at)}</td>
-                            <td>
-                              {date(b.starts_at, {
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </td>
-                            <td>
-                              <span className="status published">
-                                {b.status === "confirmed"
-                                  ? "تأییدشده"
-                                  : b.status === "pending"
-                                    ? "در انتظار"
-                                    : "لغوشده"}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!bookings.length && (
-                    <Empty text="هنوز رزروی ثبت نشده است." />
-                  )}
-                </section>
+                <RentalModule
+                  organizationId={org}
+                  venues={venues}
+                  events={events}
+                  bookings={bookings}
+                  equipment={equipment}
+                  bookingEquipment={bookingEquipment}
+                  role={role}
+                  onRefresh={() => refresh(org)}
+                />
               )}
               {view === "reports" && (
                 <section className="panel report-panel">

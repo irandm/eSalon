@@ -54,6 +54,12 @@ before(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL("../supabase/migrations/0004_venue_rentals.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const user of [ownerA, ownerB, manager, operator, customer])
     await db.query("insert into auth.users(id) values($1)", [user]);
   await asUser(ownerA);
@@ -327,6 +333,47 @@ test("event ticketing enforces capacity, issues free tickets and makes check-in 
     (await db.query("select status from public.tickets where ticket_type_id=$1", [paidType])).rows[0].status,
     "reserved",
   );
+});
+test("venue rentals allocate equipment atomically and isolate customer bookings", async () => {
+  await asUser(ownerA);
+  const equipment = (
+    await db.query(
+      "select public.save_venue_equipment(null,$1,'پروژکتور','تصویری',2,150000,'Full HD',true) id",
+      [venueA],
+    )
+  ).rows[0].id;
+  await asUser(customer);
+  const rental = (
+    await db.query(
+      "select public.create_venue_rental($1,null,'2032-06-01 09:00Z','2032-06-01 13:00Z','رزرو کامل سالن',$2::jsonb) data",
+      [venueA, JSON.stringify([{ equipment_id: equipment, quantity: 2 }])],
+    )
+  ).rows[0].data;
+  assert.equal(rental.status, "pending");
+  assert.equal(rental.totalAmount, 300000);
+  const bookingId = rental.bookingId;
+  assert.equal(
+    (await db.query("select quantity from public.booking_equipment where booking_id=$1", [bookingId])).rows[0].quantity,
+    2,
+  );
+  await denied(
+    () =>
+      db.query(
+        "select public.create_venue_rental($1,null,'2032-06-01 10:00Z','2032-06-01 11:00Z','تداخل',$2::jsonb)",
+        [venueA, JSON.stringify([{ equipment_id: equipment, quantity: 1 }])],
+      ),
+    "23P01",
+  );
+  await asUser(ownerA);
+  assert.equal(
+    (await db.query("select count(*)::int n from public.booking_equipment where booking_id=$1", [bookingId])).rows[0].n,
+    1,
+  );
+  await db.query("select public.change_booking_status($1,'confirmed')", [bookingId]);
+  await asUser(customer);
+  await db.query("select public.change_booking_status($1,'cancelled')", [bookingId]);
+  await asUser(ownerB);
+  assert.equal((await db.query("select * from public.bookings where id=$1", [bookingId])).rows.length, 0);
 });
 test("database aggregates exceed API row caps and exclude other tenants", async () => {
   await admin();

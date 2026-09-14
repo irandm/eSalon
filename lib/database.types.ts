@@ -8,6 +8,8 @@ import type {
   TicketType,
   Ticket,
   Attendance,
+  Equipment,
+  BookingEquipment,
 } from "./types";
 export type Json =
   | string
@@ -45,6 +47,8 @@ export type Database = {
       bookings: Table<
         Booking & { organization_id: string; customer_id: string }
       >;
+      venue_equipment: Table<Equipment>;
+      booking_equipment: Table<BookingEquipment>;
       venue_availability: Table<Availability, Omit<Availability, "id">>;
       payments: Table<{
         id: string;
@@ -89,6 +93,32 @@ export type Database = {
         Returns: Json;
       };
       check_in: { Args: { token: string }; Returns: string };
+      save_venue_equipment: {
+        Args: {
+          p_equipment_id: string | null;
+          p_venue_id: string;
+          p_name: string;
+          p_category: string;
+          p_quantity: number;
+          p_unit_price: number;
+          p_details: string;
+          p_active: boolean;
+        };
+        Returns: string;
+      };
+      delete_venue_equipment: { Args: { p_equipment_id: string }; Returns: boolean };
+      create_venue_rental: {
+        Args: {
+          p_venue_id: string;
+          p_event_id: string | null;
+          p_starts_at: string;
+          p_ends_at: string;
+          p_note: string;
+          p_equipment: Json;
+        };
+        Returns: Json;
+      };
+      change_booking_status: { Args: { p_booking_id: string; p_status: string }; Returns: boolean };
     };
     Enums: { app_role: Role };
     CompositeTypes: Record<string, never>;

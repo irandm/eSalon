@@ -13,6 +13,8 @@ export const emptyData = (): WorkspaceData => ({
   ticketTypes: [],
   tickets: [],
   attendance: [],
+  equipment: [],
+  bookingEquipment: [],
   metrics: {
     events: 0,
     bookings: 0,

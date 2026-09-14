@@ -1732,6 +1732,64 @@ td small {
 .manual-checkin small { color: #9aa69f; font-size: 10px; line-height: 1.8; }
 .attendance-time { display: inline-flex; align-items: center; gap: 5px; }
 
+/* Full venue rental and equipment inventory */
+.rental-stack { gap: 18px; }
+.rental-request-panel, .equipment-inventory-panel, .bookings-panel { overflow: visible; }
+.soft-count { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.rental-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; padding: 0 22px 20px; }
+.rental-form label, .equipment-inventory-panel label { display: grid; gap: 7px; color: #65776c; font-size: 11px; }
+.rental-form input, .rental-form select, .rental-form textarea, .equipment-inventory-panel input, .equipment-inventory-panel select { border: 1px solid #dfe8e1; border-radius: 7px; padding: 10px 11px; background: #fff; color: var(--ink); min-width: 0; }
+.rental-form textarea { resize: vertical; }
+.rental-equipment-picker { border-top: 1px solid var(--line); padding: 19px 22px 22px; }
+.rental-subheading { display: flex; justify-content: space-between; gap: 12px; color: #8ca096; }
+.rental-subheading h3 { color: var(--ink); font-size: 13px; }
+.rental-subheading p { color: var(--muted); font-size: 10px; margin-top: 5px; }
+.equipment-picker-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 10px; margin-top: 15px; }
+.equipment-picker-card { display: grid; grid-template-columns: minmax(0, 1fr) auto 66px; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; cursor: pointer; background: #fcfdfc; }
+.equipment-picker-card:has(input:focus), .equipment-picker-card:has(input:not([value="0"])) { border-color: #b9d8c0; background: #f7fcf8; }
+.equipment-picker-card b, .equipment-picker-card small { display: block; }
+.equipment-picker-card b { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.equipment-picker-card small { color: var(--muted); font-size: 10px; margin-top: 4px; }
+.equipment-picker-card input { width: 66px; border: 1px solid #dfe8e1; border-radius: 6px; padding: 7px; text-align: center; }
+.equipment-price { color: #6c8474; font-size: 10px; white-space: nowrap; }
+.compact-empty { min-height: 95px; grid-column: 1 / -1; }
+.rental-submit-row { border-top: 1px solid var(--line); padding: 16px 22px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.rental-submit-row > div { display: grid; gap: 3px; min-width: 180px; }
+.rental-submit-row span, .rental-submit-row small { color: var(--muted); font-size: 10px; }
+.rental-submit-row b { font-size: 12px; }
+.rental-total { color: #3e7650; font-size: 14px; margin-right: auto; }
+.rental-submit-row .primary { display: inline-flex; align-items: center; gap: 7px; }
+.inventory-list { border-top: 1px solid var(--line); }
+.inventory-row { display: grid; grid-template-columns: 34px minmax(180px, 1.5fr) .65fr .9fr 80px auto; align-items: center; gap: 12px; padding: 13px 22px; border-bottom: 1px solid var(--line); font-size: 11px; }
+.inventory-row:last-child { border-bottom: 0; }
+.inventory-row.inactive { opacity: .58; }
+.inventory-icon { width: 31px; height: 31px; border-radius: 8px; display: grid; place-items: center; background: #eff6f0; color: #679375; }
+.inventory-row b { font-size: 12px; }
+.inventory-row p { color: var(--muted); font-size: 10px; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inventory-actions, .booking-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.rental-table-scroll table { min-width: 760px; }
+.rental-table-scroll td:first-child b, .rental-table-scroll td:first-child small { display: block; }
+.rental-table-scroll td:first-child small { color: var(--muted); font-size: 10px; margin-top: 4px; }
+.rental-table-scroll td { vertical-align: middle; }
+.booking-actions .text-button { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; }
+.status.pending { background: #fff5e7; color: #9a7142; }
+
+@media (max-width: 900px) {
+  .rental-form { grid-template-columns: 1fr 1fr; }
+  .inventory-row { grid-template-columns: 34px minmax(150px, 1fr) .7fr .8fr auto; }
+  .inventory-row .status { display: none; }
+}
+@media (max-width: 600px) {
+  .rental-form { grid-template-columns: 1fr; }
+  .rental-form .full-field { grid-column: auto; }
+  .equipment-picker-grid { grid-template-columns: 1fr; }
+  .rental-submit-row { align-items: stretch; flex-direction: column; }
+  .rental-total { margin-right: 0; }
+  .rental-submit-row .primary { justify-content: center; }
+  .inventory-row { grid-template-columns: 31px minmax(0, 1fr) auto; gap: 8px; }
+  .inventory-row > span:nth-of-type(2), .inventory-row > span:nth-of-type(3) { display: none; }
+}
+
 @media (max-width: 900px) {
   .event-row { grid-template-columns: 1fr auto; gap: 12px; }
   .event-facts { grid-column: 1 / -1; justify-content: flex-start; }
