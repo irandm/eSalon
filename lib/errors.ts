@@ -39,5 +39,7 @@ export function dataError(error: unknown): string {
     case "42P01":
       return "ساختار پایگاه داده آماده نیست. migrationهای پروژه را روی Supabase اجرا کنید.";
   }
+  if (message && process.env.NODE_ENV !== "production")
+    return `خطای فنی Supabase: ${message}`;
   return "ارتباط با پایگاه داده انجام نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.";
 }

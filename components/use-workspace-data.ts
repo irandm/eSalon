@@ -60,6 +60,7 @@ export function useWorkspaceData() {
       const next = await loadWorkspace(id);
       if (version === request.current && id === selected.current) setData(next);
     } catch (e) {
+      console.error("[e-salon] workspace load failed", e);
       if (version === request.current) {
         setData(emptyData());
         setError(dataError(e));
@@ -118,6 +119,7 @@ export function useWorkspaceData() {
         await selectOrganization(identity.organizations[0]);
       if (generation === identityRequest.current) setStatus("ready");
     } catch (e) {
+      console.error("[e-salon] identity load failed", e);
       if (generation === identityRequest.current) {
         setError(dataError(e));
         setStatus("error");
