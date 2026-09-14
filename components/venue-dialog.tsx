@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { venueSchema } from "@/lib/validation";
-import type { Venue } from "@/lib/types";
+import type { Venue, VenueInput } from "@/lib/types";
 export function VenueDialog({
   open,
   onOpenChange,
@@ -13,7 +13,7 @@ export function VenueDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   venue?: Venue;
-  onSave: (data: Omit<Venue, "id" | "organization_id">) => Promise<void>;
+  onSave: (data: VenueInput) => Promise<void>;
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);

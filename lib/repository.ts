@@ -1,0 +1,170 @@
+import { z } from "zod";
+import { requireSupabase } from "./supabase";
+import { venueSchema } from "./validation";
+import type { Database } from "./database.types";
+import type { Organization, Venue, VenueInput, WorkspaceData } from "./types";
+
+const pageSize = 500;
+// Request every page in a deterministic order, avoiding PostgREST's default row cap.
+export async function collectPages<T>(
+  fetchPage: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += pageSize) {
+    const result = await fetchPage(from, from + pageSize - 1);
+    if (result.error) throw result.error;
+    const page = result.data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) return rows;
+  }
+}
+type DataTable = "venues" | "events" | "bookings" | "venue_availability";
+type Row<T extends DataTable> = Database["public"]["Tables"][T]["Row"];
+async function organizationRows<T extends DataTable>(table: T, orgId: string) {
+  if (!orgId) throw new Error("Missing organization");
+  return collectPages<Row<T>>(
+    (from, to) =>
+      requireSupabase()
+        .from(table as DataTable)
+        .select("*")
+        .eq("organization_id", orgId)
+        .order("id")
+        .range(from, to) as unknown as PromiseLike<{
+        data: Row<T>[] | null;
+        error: unknown;
+      }>,
+  );
+}
+const metricsSchema = z.object({
+  events: z.number(),
+  bookings: z.number(),
+  revenue: z.number(),
+  attendance: z.number(),
+  issuedTickets: z.number(),
+  series: z.array(z.number()).length(12),
+  seriesMonths: z.array(z.string()).length(12),
+});
+export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
+  const [venues, events, bookings, blocks, stats] = await Promise.all([
+    organizationRows("venues", orgId),
+    organizationRows("events", orgId),
+    organizationRows("bookings", orgId),
+    organizationRows("venue_availability", orgId),
+    requireSupabase().rpc("dashboard_metrics", { org: orgId }),
+  ]);
+  if (stats.error) throw stats.error;
+  return {
+    venues,
+    events: events.sort((a, b) => a.starts_at.localeCompare(b.starts_at)),
+    bookings,
+    blocks,
+    metrics: metricsSchema.parse(stats.data),
+  };
+}
+export async function loadIdentity(userId: string) {
+  const db = requireSupabase();
+  const [profileResult, members, organizations] = await Promise.all([
+    db
+      .from("users")
+      .select("full_name,is_super_admin")
+      .eq("id", userId)
+      .single(),
+    collectPages((from, to) =>
+      db
+        .from("organization_members")
+        .select("organization_id,role")
+        .eq("user_id", userId)
+        .order("organization_id")
+        .range(from, to),
+    ),
+    collectPages((from, to) =>
+      db.from("organizations").select("id,name").order("id").range(from, to),
+    ),
+  ]);
+  if (profileResult.error) throw profileResult.error;
+  const profile = profileResult.data;
+  const available = organizations.flatMap((o) => {
+    const role = profile.is_super_admin
+      ? "super_admin"
+      : members.find((m) => m.organization_id === o.id)?.role;
+    return role ? [{ ...o, role } as Organization] : [];
+  });
+  return { profile, organizations: available };
+}
+export async function persistVenue(
+  orgId: string,
+  input: VenueInput,
+  existing?: Venue,
+) {
+  if (!orgId) throw new Error("Missing organization");
+  const clean = venueSchema.parse(input);
+  const db = requireSupabase();
+  const result = existing
+    ? await db
+        .from("venues")
+        .update(clean)
+        .eq("organization_id", orgId)
+        .eq("id", existing.id)
+        .eq("updated_at", existing.updated_at ?? "")
+        .select()
+        .single()
+    : await db
+        .from("venues")
+        .insert({ ...clean, organization_id: orgId })
+        .select()
+        .single();
+  if (result.error) throw result.error;
+  return result.data;
+}
+export async function removeVenue(orgId: string, venue: Venue) {
+  const { error } = await requireSupabase()
+    .from("venues")
+    .delete()
+    .eq("organization_id", orgId)
+    .eq("id", venue.id)
+    .eq("updated_at", venue.updated_at ?? "")
+    .select("id")
+    .single();
+  if (error) throw error;
+}
+export async function createBlock(
+  orgId: string,
+  venueId: string,
+  starts_at: string,
+  ends_at: string,
+) {
+  if (
+    !orgId ||
+    !venueId ||
+    !Number.isFinite(Date.parse(starts_at)) ||
+    !Number.isFinite(Date.parse(ends_at)) ||
+    Date.parse(ends_at) <= Date.parse(starts_at)
+  )
+    throw { code: "22023" };
+  const { data, error } = await requireSupabase()
+    .from("venue_availability")
+    .insert({
+      organization_id: orgId,
+      venue_id: venueId,
+      starts_at,
+      ends_at,
+      label: "عدم دسترسی",
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+export async function removeBlock(orgId: string, id: string) {
+  const { error } = await requireSupabase()
+    .from("venue_availability")
+    .delete()
+    .eq("organization_id", orgId)
+    .eq("id", id)
+    .select("id")
+    .single();
+  if (error) throw error;
+}

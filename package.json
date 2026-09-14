@@ -7,7 +7,8 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
-    "format": "prettier --write app components lib tests *.json *.ts *.js"
+    "format": "prettier --write app components lib tests *.json *.ts *.js",
+    "test:db": "node --test tests/database.test.mjs"
   },
   "dependencies": {
     "@fontsource/vazirmatn": "^5.2.5",
@@ -20,6 +21,7 @@
     "zod": "^3.24.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.8",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

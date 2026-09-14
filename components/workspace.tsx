@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   LayoutDashboard,
@@ -10,7 +10,6 @@ import {
   ScanLine,
   ChartNoAxesCombined,
   Settings,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -22,30 +21,24 @@ import {
   X,
   Users,
   MapPin,
-  ArrowUpRight,
-  Ellipsis,
   Check,
-  LogIn,
   LogOut,
   CircleHelp,
-  SlidersHorizontal,
   Clock3,
-  Wifi,
-  Mic2,
-  Armchair,
   LoaderCircle,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { supabase } from "@/lib/supabase";
+import { number, date, dateKey } from "@/lib/format";
+import type { Venue, Event, VenueInput } from "@/lib/types";
 import {
-  demoVenues,
-  demoEvents,
-  demoMetrics,
-  demoBookings,
-  number,
-  date,
-} from "@/lib/demo";
-import type { Venue, Event, Metrics, Booking, Role } from "@/lib/types";
+  persistVenue,
+  removeVenue,
+  createBlock,
+  removeBlock,
+} from "@/lib/repository";
+import { dataError } from "@/lib/errors";
+import { useWorkspaceData } from "./use-workspace-data";
 import { VenueDialog } from "./venue-dialog";
 type View =
   | "dashboard"
@@ -68,159 +61,56 @@ const nav = [
   { id: "reports", label: "گزارش‌ها", icon: ChartNoAxesCombined },
 ] as const;
 export function Workspace({ initialView }: { initialView: View }) {
+  const workspace = useWorkspaceData();
+  const {
+    organization,
+    organizations,
+    status,
+    profileName,
+    data,
+    error,
+    loading,
+    refresh,
+    initialize,
+    selectOrganization,
+    setData,
+  } = workspace;
+  const { venues, events, bookings, blocks, metrics } = data;
+  const org = organization?.id ?? "",
+    orgName = organization?.name ?? "سازمان من",
+    role = organization?.role ?? "customer";
   const [view, setView] = useState<View>(initialView),
     [mobile, setMobile] = useState(false),
-    [demo, setDemo] = useState(!supabase),
-    [ready, setReady] = useState(!supabase),
-    [loggedIn, setLoggedIn] = useState(false),
-    [org, setOrg] = useState("demo"),
-    [orgName, setOrgName] = useState("مجموعه آفتاب"),
-    [role, setRole] = useState<Role>("venue_owner");
-  const [venues, setVenues] = useState<Venue[]>(supabase ? [] : demoVenues),
-    [events, setEvents] = useState<Event[]>(supabase ? [] : demoEvents),
-    [bookings, setBookings] = useState<Booking[]>(supabase ? [] : demoBookings),
-    [metrics, setMetrics] = useState<Metrics>(
-      supabase
-        ? {
-            events: 0,
-            bookings: 0,
-            revenue: 0,
-            attendance: 0,
-            series: Array(12).fill(0),
-          }
-        : demoMetrics,
-    );
-  const [query, setQuery] = useState(""),
+    [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
     [dialog, setDialog] = useState(false),
     [editing, setEditing] = useState<Venue>(),
     [toast, setToast] = useState(""),
-    [error, setError] = useState(""),
     [notice, setNotice] = useState(false),
     [calendarVenue, setCalendarVenue] = useState<Venue>(),
     [monthOffset, setMonthOffset] = useState(0),
-    [blocks, setBlocks] = useState<
-      {
-        id: string;
-        venue_id: string;
-        starts_at: string;
-        ends_at: string;
-        label: string;
-      }[]
-    >([]),
-    [range, setRange] = useState("month");
-  const canManage = demo || role === "venue_owner" || role === "super_admin";
-  const load = useCallback(async (orgId: string) => {
-    if (!supabase) return;
-    const start = new Date();
-    start.setUTCMonth(start.getUTCMonth() - 11, 1);
-    start.setUTCHours(0, 0, 0, 0);
-    const results = await Promise.all([
-      supabase
-        .from("venues")
-        .select("*")
-        .eq("organization_id", orgId)
-        .order("created_at"),
-      supabase
-        .from("events")
-        .select("*")
-        .eq("organization_id", orgId)
-        .order("starts_at"),
-      supabase
-        .from("bookings")
-        .select("*")
-        .eq("organization_id", orgId)
-        .order("starts_at"),
-      supabase
-        .from("payments")
-        .select("amount,created_at")
-        .eq("organization_id", orgId)
-        .eq("status", "verified")
-        .gte("created_at", start.toISOString()),
-      supabase
-        .from("attendance")
-        .select("id", { count: "exact", head: true })
-        .eq("organization_id", orgId),
-      supabase
-        .from("venue_availability")
-        .select("*")
-        .eq("organization_id", orgId),
-    ]);
-    if (results.some((r) => r.error))
-      throw new Error(
-        "دریافت اطلاعات انجام نشد. اتصال و دسترسی سازمان را بررسی کنید.",
-      );
-    const [v, e, b, p, a, availability] = results;
-    setVenues(v.data ?? []);
-    setEvents(e.data ?? []);
-    setBookings(b.data ?? []);
-    setBlocks(availability.data ?? []);
-    const series = Array(12).fill(0);
-    for (const payment of p.data ?? []) {
-      const d = new Date(payment.created_at);
-      const i =
-        (d.getUTCFullYear() - start.getUTCFullYear()) * 12 +
-        d.getUTCMonth() -
-        start.getUTCMonth();
-      if (i >= 0 && i < 12) series[i] += Number(payment.amount) / 10;
-    }
-    setMetrics({
-      events: e.data?.length ?? 0,
-      bookings: b.data?.filter((x) => x.status !== "cancelled").length ?? 0,
-      revenue: (p.data ?? []).reduce((s, x) => s + Number(x.amount) / 10, 0),
-      attendance: a.count ?? 0,
-      series,
-    });
-  }, []);
+    [range, setRange] = useState("month"),
+    [deleting, setDeleting] = useState<Venue>(),
+    [mutationError, setMutationError] = useState(""),
+    [mutating, setMutating] = useState(false),
+    [availabilityError, setAvailabilityError] = useState("");
+  const contextKey = org + ":" + workspace.userId;
+  const currentContext = useRef(contextKey);
+  currentContext.current = contextKey;
+  const canManage =
+    !!org &&
+    !loading &&
+    !error &&
+    (role === "venue_owner" || role === "super_admin");
   useEffect(() => {
-    if ("serviceWorker" in navigator)
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    if (!supabase) return;
-    let active = true;
-    async function initialize() {
-      try {
-        const { data, error } = await supabase!.auth.getUser();
-        if (error || !data.user) {
-          if (active) {
-            setReady(true);
-            setLoggedIn(false);
-          }
-          return;
-        }
-        setLoggedIn(true);
-        setDemo(false);
-        const { data: members, error: memberError } = await supabase!
-          .from("organization_members")
-          .select("organization_id,role,organizations(name)")
-          .eq("user_id", data.user.id)
-          .limit(1);
-        if (memberError) throw memberError;
-        const member = members?.[0];
-        if (member) {
-          setOrg(member.organization_id);
-          setRole(member.role);
-          const organization = member.organizations as unknown as {
-            name: string;
-          };
-          setOrgName(organization?.name ?? "سازمان من");
-          await load(member.organization_id);
-        } else {
-          setOrg("");
-          setOrgName("سازمان من");
-        }
-      } catch {
-        setError(
-          "بارگذاری فضای کاری انجام نشد. لطفاً صفحه را دوباره بارگذاری کنید.",
-        );
-      } finally {
-        if (active) setReady(true);
-      }
-    }
-    void initialize();
-    return () => {
-      active = false;
-    };
-  }, [load]);
+    setDialog(false);
+    setEditing(undefined);
+    setCalendarVenue(undefined);
+    setDeleting(undefined);
+    setMutationError("");
+    setAvailabilityError("");
+    setToast("");
+  }, [org, status]);
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(""), 4000);
@@ -232,40 +122,42 @@ export function Workspace({ initialView }: { initialView: View }) {
     setFilter("all");
     setMobile(false);
   }
-  async function saveVenue(data: Omit<Venue, "id" | "organization_id">) {
-    if (demo) {
-      setVenues((current) =>
-        editing
-          ? current.map((v) => (v.id === editing.id ? { ...v, ...data } : v))
-          : [
-              ...current,
-              { ...data, id: crypto.randomUUID(), organization_id: org },
-            ],
-      );
-    } else {
-      if (!supabase) throw new Error("اتصال برقرار نیست");
-      const result = editing
-        ? await supabase
-            .from("venues")
-            .update(data)
-            .eq("id", editing.id)
-            .eq("organization_id", org)
-            .select()
-            .single()
-        : await supabase
-            .from("venues")
-            .insert({ ...data, organization_id: org })
-            .select()
-            .single();
-      if (result.error)
-        throw new Error("ذخیره سالن انجام نشد. دسترسی خود را بررسی کنید.");
-      await load(org);
+  async function saveVenue(input: VenueInput) {
+    const targetOrg = org;
+    const targetContext = contextKey;
+    try {
+      const saved = await persistVenue(targetOrg, input, editing);
+      if (currentContext.current !== targetContext) return;
+      setData((current) => ({
+        ...current,
+        venues: editing
+          ? current.venues.map((v) => (v.id === saved.id ? saved : v))
+          : [...current.venues, saved],
+      }));
+      setToast("اطلاعات سالن ذخیره شد.");
+      void refresh(targetOrg);
+    } catch (e) {
+      throw new Error(dataError(e));
     }
-    setToast(
-      demo
-        ? "سالن در نسخه نمایشی ذخیره شد؛ با بازخوانی صفحه پاک می‌شود."
-        : "اطلاعات سالن ذخیره شد.",
-    );
+  }
+  async function deleteVenue() {
+    if (!deleting || mutating) return;
+    const targetOrg = org;
+    const targetContext = contextKey;
+    setMutating(true);
+    setMutationError("");
+    try {
+      await removeVenue(targetOrg, deleting);
+      if (currentContext.current !== targetContext) return;
+      setDeleting(undefined);
+      setToast("سالن حذف شد.");
+      void refresh(targetOrg);
+    } catch (e) {
+      if (currentContext.current === targetContext)
+        setMutationError(dataError(e));
+    } finally {
+      setMutating(false);
+    }
   }
   function exportReport() {
     const rows = [
@@ -293,14 +185,39 @@ export function Workspace({ initialView }: { initialView: View }) {
       (v) => filter === "all" || (filter === "active" ? v.active : !v.active),
     );
   const filteredEvents = events.filter((e) => e.title.includes(query));
-  if (!ready)
+  if (status === "unconfigured")
     return (
       <main className="loading">
+        <Building2 size={40} />
+        <h1>اتصال پایگاه داده تنظیم نشده است</h1>
+        <p>
+          برای استفاده از فضای کاری، آدرس و کلید عمومی Supabase را در تنظیمات
+          پروژه وارد کنید.
+        </p>
+        <p className="muted">
+          پس از تنظیم اتصال و اجرای migrationها، برنامه را دوباره اجرا کنید.
+        </p>
+      </main>
+    );
+  if (status === "loading")
+    return (
+      <main className="loading" role="status">
         <LoaderCircle className="animate-spin" />
         در حال بارگذاری فضای کاری…
       </main>
     );
-  if (supabase && !loggedIn)
+  if (status === "error")
+    return (
+      <main className="loading">
+        <p className="error" role="alert">
+          {error}
+        </p>
+        <button className="primary" onClick={() => void initialize()}>
+          تلاش دوباره
+        </button>
+      </main>
+    );
+  if (status === "signed-out")
     return (
       <main className="loading">
         <Building2 size={40} />
@@ -332,14 +249,34 @@ export function Workspace({ initialView }: { initialView: View }) {
             e Salon<span>مدیریت رویداد و سالن</span>
           </b>
         </Link>
-        <button className="organization" onClick={() => changeView("settings")}>
-          <span className="org-avatar">آ</span>
-          <span>
-            {orgName}
-            <small>فضای کاری سازمانی</small>
-          </span>
-          <ChevronDown size={16} />
-        </button>
+        <div className="organization">
+          <span className="org-avatar">{orgName.slice(0, 1)}</span>
+          <label style={{ flex: 1 }}>
+            فضای کاری سازمانی
+            <select
+              aria-label="انتخاب سازمان"
+              value={org}
+              disabled={loading || mutating || dialog}
+              onChange={(e) => {
+                const next = organizations.find((o) => o.id === e.target.value);
+                if (next) void selectOrganization(next);
+              }}
+              style={{
+                display: "block",
+                width: "100%",
+                background: "transparent",
+                marginTop: 4,
+              }}
+            >
+              {organizations.map((o) => (
+                <option value={o.id} key={o.id}>
+                  {o.name}
+                </option>
+              ))}
+              {!org && <option value="">سازمان من</option>}
+            </select>
+          </label>
+        </div>
         <div className="nav-label">فضای کاری</div>
         <nav>
           {nav.map((item) => (
@@ -374,32 +311,26 @@ export function Workspace({ initialView }: { initialView: View }) {
             </button>
           </div>
           <div className="profile">
-            <div className="avatar">م آ</div>
+            <div className="avatar">{profileName.slice(0, 2)}</div>
             <span>
-              مدیر مجموعه
+              {profileName}
               <small>
-                {demo
-                  ? "حساب نمایشی"
-                  : role === "venue_owner"
-                    ? "مالک سالن"
+                {role === "venue_owner"
+                  ? "مالک سالن"
+                  : role === "super_admin"
+                    ? "مدیر کل"
                     : "عضو سازمان"}
               </small>
             </span>
-            {demo ? (
-              <Link href="/login/" aria-label="ورود">
-                <LogIn size={18} />
-              </Link>
-            ) : (
-              <button
-                aria-label="خروج"
-                onClick={async () => {
-                  await supabase?.auth.signOut();
-                  window.location.assign("/login/");
-                }}
-              >
-                <LogOut size={18} />
-              </button>
-            )}
+            <button
+              aria-label="خروج"
+              onClick={async () => {
+                const result = await supabase!.auth.signOut();
+                if (result.error) setToast("خروج انجام نشد. دوباره تلاش کنید.");
+              }}
+            >
+              <LogOut size={18} />
+            </button>
           </div>
         </div>
       </aside>
@@ -421,7 +352,7 @@ export function Workspace({ initialView }: { initialView: View }) {
           </div>
           <div className="top-actions">
             <span className="today">
-              {date(demo ? "2026-09-10" : new Date().toISOString(), {
+              {date(new Date().toISOString(), {
                 weekday: "long",
                 day: "numeric",
                 month: "long",
@@ -436,27 +367,10 @@ export function Workspace({ initialView }: { initialView: View }) {
             >
               <Bell size={20} />
             </button>
-            <span className="avatar small">م آ</span>
+            <span className="avatar small">{profileName.slice(0, 2)}</span>
           </div>
         </header>
         <main id="main" className="content">
-          {demo && (
-            <div className="demo-banner">
-              <span>
-                <span className="demo-dot" />
-                نسخه نمایشی{" "}
-                <span className="demo-note">— اطلاعات این فضا نمونه است.</span>
-              </span>
-              <Link href="/login/">
-                ورود به حساب <ArrowUpLeft size={14} />
-              </Link>
-            </div>
-          )}
-          {error && (
-            <div className="error" role="alert">
-              {error}
-            </div>
-          )}
           <div className="page-heading">
             <div>
               <div className="eyebrow">
@@ -494,7 +408,11 @@ export function Workspace({ initialView }: { initialView: View }) {
                 )
               ) : (
                 <>
-                  <button className="secondary" onClick={exportReport}>
+                  <button
+                    className="secondary"
+                    onClick={exportReport}
+                    disabled={!org || loading || !!error}
+                  >
                     <ArrowDownToLine size={17} />
                     دریافت گزارش
                   </button>
@@ -509,13 +427,28 @@ export function Workspace({ initialView }: { initialView: View }) {
               )}
             </div>
           </div>
-          {!demo && !org ? (
+          {error ? (
+            <section className="panel empty-state">
+              <p className="error" role="alert">
+                {error}
+              </p>
+              <button className="primary" onClick={() => void refresh()}>
+                تلاش دوباره
+              </button>
+            </section>
+          ) : loading ? (
+            <section
+              className="panel empty-state"
+              role="status"
+              aria-busy="true"
+            >
+              <LoaderCircle className="animate-spin" />
+              در حال دریافت اطلاعات…
+            </section>
+          ) : !org ? (
             <OrganizationSetup
-              onCreated={async (id, name) => {
-                setOrg(id);
-                setOrgName(name);
-                setRole("venue_owner");
-                await load(id);
+              onCreated={async () => {
+                await initialize();
               }}
             />
           ) : (
@@ -528,7 +461,6 @@ export function Workspace({ initialView }: { initialView: View }) {
                         label: "کل رویدادها",
                         value: metrics.events,
                         icon: CalendarDays,
-                        change: "۱۲",
                         caption: "رویداد برگزارشده",
                         color: "green",
                       },
@@ -536,7 +468,6 @@ export function Workspace({ initialView }: { initialView: View }) {
                         label: "رزروهای ثبت‌شده",
                         value: metrics.bookings,
                         icon: Ticket,
-                        change: "۱۸",
                         caption: "رزرو سالن و رویداد",
                         color: "blue",
                       },
@@ -544,7 +475,6 @@ export function Workspace({ initialView }: { initialView: View }) {
                         label: "درآمد کل",
                         value: metrics.revenue,
                         icon: CreditCard,
-                        change: "۲۴",
                         caption: "تومان",
                         color: "orange",
                       },
@@ -552,7 +482,6 @@ export function Workspace({ initialView }: { initialView: View }) {
                         label: "حضور شرکت‌کنندگان",
                         value: metrics.attendance,
                         icon: Users,
-                        change: "۸",
                         caption: "ورود ثبت‌شده",
                         color: "purple",
                       },
@@ -569,29 +498,7 @@ export function Workspace({ initialView }: { initialView: View }) {
                           {i === 2 && <small>تومان</small>}
                         </div>
                         <div className="stat-footer">
-                          {demo ? (
-                            <>
-                              <span className="growth">
-                                <ArrowUpRight size={13} />
-                                {s.change}٪
-                              </span>
-                              <span>نسبت به ماه قبل</span>
-                            </>
-                          ) : (
-                            <span>{s.caption}</span>
-                          )}
-                          <svg viewBox="0 0 80 28" aria-hidden="true">
-                            <path
-                              d={
-                                i % 2
-                                  ? "M1 25L12 17L23 21L33 9L43 14L53 4L65 9L79 1"
-                                  : "M1 24L12 22L23 25L34 12L43 15L55 7L65 10L79 2"
-                              }
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="1.7"
-                            />
-                          </svg>
+                          <span>{s.caption}</span>
                         </div>
                       </section>
                     ))}
@@ -601,7 +508,7 @@ export function Workspace({ initialView }: { initialView: View }) {
                       <div className="panel-heading">
                         <div>
                           <h2>روند درآمد</h2>
-                          <p>نمایی از عملکرد مالی مجموعه</p>
+                          <p>درآمد ۱۲ ماه اخیر (ماه‌های میلادی)</p>
                         </div>
                         <div className="segmented">
                           <button
@@ -621,7 +528,9 @@ export function Workspace({ initialView }: { initialView: View }) {
                       <div className="chart-key">
                         <span />
                         درآمد <small>(تومان)</small>
-                        <b>{number(metrics.revenue)}</b>
+                        <b>
+                          {number(metrics.series.reduce((a, b) => a + b, 0))}
+                        </b>
                       </div>
                       <RevenueChart
                         values={
@@ -633,7 +542,7 @@ export function Workspace({ initialView }: { initialView: View }) {
                                   .reduce((a, b) => a + b, 0),
                               )
                         }
-                        demo={demo}
+                        months={metrics.seriesMonths}
                       />
                     </section>
                     <section className="panel attendance-panel">
@@ -645,21 +554,28 @@ export function Workspace({ initialView }: { initialView: View }) {
                         className="donut"
                         style={
                           {
-                            "--percentage": `${demo ? 78 : 0}%`,
+                            "--percentage": `${metrics.issuedTickets ? Math.min(100, Math.round((metrics.attendance / metrics.issuedTickets) * 100)) : 0}%`,
                           } as React.CSSProperties
                         }
                       >
                         <div>
                           <strong>
-                            {demo ? "۷۸٪" : number(metrics.attendance)}
+                            {number(
+                              metrics.issuedTickets
+                                ? Math.round(
+                                    (metrics.attendance /
+                                      metrics.issuedTickets) *
+                                      100,
+                                  )
+                                : 0,
+                            )}
+                            ٪
                           </strong>
-                          <span>{demo ? "نرخ مشارکت" : "ورود ثبت‌شده"}</span>
+                          <span>نرخ مشارکت</span>
                         </div>
                       </div>
                       <p>
-                        {demo
-                          ? "از مجموع ۱٬۶۰۰ بلیت صادرشده"
-                          : "آمار حضور ثبت‌شده در مجموعه"}
+                        از مجموع {number(metrics.issuedTickets)} بلیت صادرشده
                       </p>
                       <div className="legend-row">
                         <span>
@@ -671,9 +587,16 @@ export function Workspace({ initialView }: { initialView: View }) {
                       <div className="legend-row">
                         <span>
                           <i className="legend-dot light-dot" />
-                          {demo ? "غایب" : "منبع اطلاعات"}
+                          ورود ثبت‌نشده
                         </span>
-                        <b>{demo ? "۳۵۲" : "ثبت ورود"}</b>
+                        <b>
+                          {number(
+                            Math.max(
+                              0,
+                              metrics.issuedTickets - metrics.attendance,
+                            ),
+                          )}
+                        </b>
                       </div>
                     </section>
                   </div>
@@ -691,14 +614,22 @@ export function Workspace({ initialView }: { initialView: View }) {
                           همه رویدادها <ChevronLeft size={15} />
                         </button>
                       </div>
-                      <EventTable events={events.slice(0, 4)} venues={venues} />
+                      <EventTable
+                        events={events
+                          .filter(
+                            (e) =>
+                              e.status === "published" &&
+                              Date.parse(e.ends_at) >= Date.now(),
+                          )
+                          .slice(0, 4)}
+                        venues={venues}
+                      />
                     </section>
                     <section className="panel calendar-panel">
                       <Calendar
                         monthOffset={monthOffset}
                         setMonthOffset={setMonthOffset}
                         events={events}
-                        demo={demo}
                       />
                     </section>
                   </div>
@@ -797,6 +728,17 @@ export function Workspace({ initialView }: { initialView: View }) {
                                 }}
                               >
                                 ویرایش <ArrowUpLeft size={16} />
+                              </button>
+                            )}
+                            {canManage && (
+                              <button
+                                className="text-button"
+                                onClick={() => {
+                                  setDeleting(v);
+                                  setMutationError("");
+                                }}
+                              >
+                                حذف
                               </button>
                             )}
                           </div>
@@ -898,9 +840,7 @@ export function Workspace({ initialView }: { initialView: View }) {
                     <dt>نام مجموعه</dt>
                     <dd>{orgName}</dd>
                     <dt>محیط</dt>
-                    <dd>
-                      {demo ? "نسخه نمایشی — تغییرات موقت" : "متصل به Supabase"}
-                    </dd>
+                    <dd>متصل به Supabase</dd>
                     <dt>منطقه زمانی</dt>
                     <dd>تهران</dd>
                     <dt>واحد نمایش قیمت</dt>
@@ -946,9 +886,8 @@ export function Workspace({ initialView }: { initialView: View }) {
             <div className="notice">
               <Check size={20} />
               <p>
-                {demo
-                  ? "شما در نسخه نمایشی هستید. از بخش سالن‌ها می‌توانید ساخت، ویرایش و تقویم را امتحان کنید."
-                  : "اعلان جدیدی ندارید. برای مدیریت سالن‌ها از منوی فضای کاری استفاده کنید."}
+                اعلان جدیدی ندارید. برای مدیریت سالن‌ها از منوی فضای کاری
+                استفاده کنید.
               </p>
             </div>
           </Dialog.Content>
@@ -974,7 +913,6 @@ export function Workspace({ initialView }: { initialView: View }) {
               monthOffset={monthOffset}
               setMonthOffset={setMonthOffset}
               events={events.filter((e) => e.venue_id === calendarVenue?.id)}
-              demo={demo}
             />
             <div className="availability-list">
               {bookings
@@ -998,6 +936,30 @@ export function Workspace({ initialView }: { initialView: View }) {
                   <p key={b.id}>
                     {date(b.starts_at)} — {b.label}
                     <span className="status draft">مسدود</span>
+                    {canManage && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        disabled={mutating}
+                        onClick={async () => {
+                          setMutating(true);
+                          setAvailabilityError("");
+                          const target = org;
+                          const targetContext = contextKey;
+                          try {
+                            await removeBlock(target, b.id);
+                            if (currentContext.current === targetContext)
+                              void refresh(target);
+                          } catch (e) {
+                            setAvailabilityError(dataError(e));
+                          } finally {
+                            setMutating(false);
+                          }
+                        }}
+                      >
+                        آزاد کردن
+                      </button>
+                    )}
                   </p>
                 ))}
             </div>
@@ -1020,34 +982,25 @@ export function Workspace({ initialView }: { initialView: View }) {
                     ends_at,
                     label: "عدم دسترسی",
                   };
-                  if (demo) {
-                    if (
-                      bookings.some(
-                        (b) =>
-                          b.venue_id === value.venue_id &&
-                          b.status !== "cancelled" &&
-                          new Date(b.starts_at) < new Date(ends_at) &&
-                          new Date(starts_at) < new Date(b.ends_at),
-                      )
-                    ) {
-                      setToast("این بازه با رزرو موجود تداخل دارد.");
-                      return;
-                    }
-                    setBlocks((b) => [
-                      ...b,
-                      { ...value, id: crypto.randomUUID() },
-                    ]);
-                  } else {
-                    const { error } = await supabase!
-                      .from("venue_availability")
-                      .insert({ ...value, organization_id: org });
-                    if (error) {
-                      setToast(
-                        "ثبت انجام نشد؛ تداخل رزرو یا دسترسی را بررسی کنید.",
-                      );
-                      return;
-                    }
-                    await load(org);
+                  if (mutating) return;
+                  const targetOrg = org;
+                  const targetContext = contextKey;
+                  setMutating(true);
+                  setAvailabilityError("");
+                  try {
+                    await createBlock(
+                      targetOrg,
+                      value.venue_id,
+                      starts_at,
+                      ends_at,
+                    );
+                    if (currentContext.current !== targetContext) return;
+                    void refresh(targetOrg);
+                  } catch (error) {
+                    setAvailabilityError(dataError(error));
+                    return;
+                  } finally {
+                    setMutating(false);
                   }
                   form.reset();
                   setToast("بازه غیرقابل رزرو ثبت شد.");
@@ -1064,9 +1017,50 @@ export function Workspace({ initialView }: { initialView: View }) {
                     <input type="date" name="end" required />
                   </label>
                 </div>
-                <button className="primary">مسدود کردن بازه</button>
+                {availabilityError && (
+                  <p className="error" role="alert">
+                    {availabilityError}
+                  </p>
+                )}
+                <button className="primary" disabled={mutating}>
+                  {mutating ? "در حال ثبت…" : "مسدود کردن بازه"}
+                </button>
               </form>
             )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      <Dialog.Root
+        open={!!deleting}
+        onOpenChange={(v) => {
+          if (!v && !mutating) setDeleting(undefined);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="dialog-overlay" />
+          <Dialog.Content className="dialog-content" dir="rtl">
+            <Dialog.Title>حذف {deleting?.name}</Dialog.Title>
+            <Dialog.Description>
+              حذف سالن قابل بازگشت نیست. سالن دارای رزرو یا سابقه حذف نمی‌شود؛
+              می‌توانید آن را غیرفعال کنید.
+            </Dialog.Description>
+            {mutationError && (
+              <p role="alert" className="error">
+                {mutationError}
+              </p>
+            )}
+            <div className="dialog-actions">
+              <button
+                className="primary"
+                disabled={mutating}
+                onClick={() => void deleteVenue()}
+              >
+                {mutating ? "در حال حذف…" : "حذف سالن"}
+              </button>
+              <Dialog.Close className="secondary" disabled={mutating}>
+                انصراف
+              </Dialog.Close>
+            </div>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
@@ -1142,7 +1136,13 @@ function EventTable({ events, venues }: { events: Event[]; venues: Venue[] }) {
     </div>
   );
 }
-function RevenueChart({ values, demo }: { values: number[]; demo: boolean }) {
+function RevenueChart({
+  values,
+  months,
+}: {
+  values: number[];
+  months: string[];
+}) {
   const max = Math.max(...values, 1);
   return (
     <div
@@ -1167,34 +1167,25 @@ function RevenueChart({ values, demo }: { values: number[]; demo: boolean }) {
               <div
                 className={`chart-bar ${i === values.length - 3 ? "highlight" : ""}`}
                 style={{ height: `${Math.max((v / max) * 100, 1)}%` }}
-                title={`${number(v)} ${demo ? "واحد نمایشی" : "تومان"}`}
+                title={`${number(v)} تومان`}
               />
             </div>
           ))}
         </div>
         <div className="chart-labels">
           {(values.length === 4
-            ? ["فصل ۱", "فصل ۲", "فصل ۳", "فصل ۴"]
-            : demo
-              ? [
-                  "مهر",
-                  "آبان",
-                  "آذر",
-                  "دی",
-                  "بهمن",
-                  "اسفند",
-                  "فروردین",
-                  "اردیبهشت",
-                  "خرداد",
-                  "تیر",
-                  "مرداد",
-                  "شهریور",
-                ]
-              : Array.from({ length: 12 }, (_, i) => {
-                  const d = new Date();
-                  d.setMonth(d.getMonth() - 11 + i, 1);
-                  return date(d.toISOString(), { month: "short" });
-                })
+            ? [0, 1, 2, 3].map(
+                (i) =>
+                  date(months[i * 3], { month: "short", calendar: "gregory" }) +
+                  " – " +
+                  date(months[i * 3 + 2], {
+                    month: "short",
+                    calendar: "gregory",
+                  }),
+              )
+            : months.map((m) =>
+                date(m, { month: "short", calendar: "gregory" }),
+              )
           ).map((s, i) => (
             <span key={i}>{s}</span>
           ))}
@@ -1207,14 +1198,12 @@ function Calendar({
   monthOffset,
   setMonthOffset,
   events,
-  demo,
 }: {
   monthOffset: number;
   setMonthOffset: (v: number) => void;
   events: Event[];
-  demo: boolean;
 }) {
-  const base = new Date(demo ? "2026-09-10T12:00:00+03:30" : Date.now());
+  const base = new Date(dateKey(new Date()) + "T12:00:00+03:30");
   base.setDate(base.getDate() + monthOffset * 30);
   const getDay = (d: Date) =>
     Number(
@@ -1231,7 +1220,7 @@ function Calendar({
     base.setDate(base.getDate() + 1);
   } while (getDay(base) !== 1 && days.length < 32);
   const blanks = (days[0].getDay() + 1) % 7;
-  const today = demo ? "2026-09-10" : new Date().toISOString().slice(0, 10);
+  const today = dateKey(new Date());
   return (
     <>
       <div className="panel-heading">
@@ -1266,8 +1255,8 @@ function Calendar({
           <span key={"blank" + i} />
         ))}
         {days.map((d) => {
-          const iso = d.toISOString().slice(0, 10),
-            event = events.some((e) => e.starts_at.slice(0, 10) === iso);
+          const iso = dateKey(d),
+            event = events.some((e) => dateKey(e.starts_at) === iso);
           return (
             <span
               key={iso}
