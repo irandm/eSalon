@@ -31,6 +31,7 @@ export type Database = {
       users: Table<{
         id: string;
         full_name: string;
+        email: string;
         is_super_admin: boolean;
         created_at: string;
       }>;
@@ -120,6 +121,18 @@ export type Database = {
       verify_payment_webhook: {
         Args: { p_payment_id: string; p_provider_reference: string; p_amount: number };
         Returns: Json;
+      };
+      add_organization_member: {
+        Args: { p_organization_id: string; p_email: string; p_role?: Role };
+        Returns: string;
+      };
+      change_member_role: {
+        Args: { p_organization_id: string; p_user_id: string; p_role: Role };
+        Returns: boolean;
+      };
+      remove_organization_member: {
+        Args: { p_organization_id: string; p_user_id: string };
+        Returns: boolean;
       };
     };
     Enums: { app_role: Role };

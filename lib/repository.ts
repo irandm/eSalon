@@ -10,6 +10,7 @@ import type {
   TicketType,
   Equipment,
   Payment,
+  TeamMember,
   Venue,
   VenueInput,
   WorkspaceData,
@@ -75,7 +76,7 @@ const metricsSchema = z.object({
   seriesMonths: z.array(z.string()).length(12),
 });
 export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
-  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, payments, stats] = await Promise.all([
+  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, payments, team, stats] = await Promise.all([
     organizationRows("venues", orgId),
     organizationRows("events", orgId),
     organizationRows("bookings", orgId),
@@ -84,6 +85,7 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     organizationRows("tickets", orgId),
     organizationRows("attendance", orgId),
     organizationRows("payments", orgId),
+    loadTeamMembers(orgId),
     requireSupabase().rpc("dashboard_metrics", { org: orgId }),
   ]);
   if (stats.error) throw stats.error;
@@ -111,8 +113,24 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     bookingEquipment,
     rentalReady,
     payments,
+    team,
     metrics: metricsSchema.parse(stats.data),
   };
+}
+export async function loadTeamMembers(orgId: string): Promise<TeamMember[]> {
+  if (!orgId) return [];
+  const db = requireSupabase();
+  const members = await collectPages<{ organization_id: string; user_id: string; role: TeamMember["role"] }>(
+    (from, to) => db.from("organization_members").select("organization_id,user_id,role").eq("organization_id", orgId).order("user_id").range(from, to) as unknown as PromiseLike<{ data: { organization_id: string; user_id: string; role: TeamMember["role"] }[] | null; error: unknown }>,
+  );
+  if (!members.length) return [];
+  const profiles = await collectPages<{ id: string; full_name: string; email: string }>((from, to) =>
+    db.from("users").select("id,full_name,email").in("id", members.map((member) => member.user_id)).order("id").range(from, to) as unknown as PromiseLike<{ data: { id: string; full_name: string; email: string }[] | null; error: unknown }>,
+  );
+  return members.map((member) => {
+    const profile = profiles.find((item) => item.id === member.user_id);
+    return { ...member, full_name: profile?.full_name ?? "کاربر بدون نام", email: profile?.email ?? "" };
+  });
 }
 export async function loadIdentity(userId: string) {
   const db = requireSupabase();
@@ -311,6 +329,32 @@ export async function startGatewayCheckout(paymentId: string, provider: "zarinpa
   });
   if (error) throw error;
   if (!data?.redirect) throw new Error(data?.error || "پاسخ درگاه پرداخت ناقص است.");
+  return data;
+}
+export async function addOrganizationMember(organizationId: string, email: string, role: TeamMember["role"]) {
+  const { data, error } = await requireSupabase().rpc("add_organization_member", {
+    p_organization_id: organizationId,
+    p_email: email,
+    p_role: role,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function changeMemberRole(organizationId: string, userId: string, role: TeamMember["role"]) {
+  const { data, error } = await requireSupabase().rpc("change_member_role", {
+    p_organization_id: organizationId,
+    p_user_id: userId,
+    p_role: role,
+  });
+  if (error) throw error;
+  return data;
+}
+export async function removeOrganizationMember(organizationId: string, userId: string) {
+  const { data, error } = await requireSupabase().rpc("remove_organization_member", {
+    p_organization_id: organizationId,
+    p_user_id: userId,
+  });
+  if (error) throw error;
   return data;
 }
 export async function removeVenue(orgId: string, venue: Venue) {

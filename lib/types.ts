@@ -107,6 +107,13 @@ export type Payment = {
   verified_at?: string | null;
   created_at: string;
 };
+export type TeamMember = {
+  organization_id: string;
+  user_id: string;
+  role: Role;
+  full_name: string;
+  email: string;
+};
 export type Metrics = {
   events: number;
   bookings: number;
@@ -141,5 +148,6 @@ export type WorkspaceData = {
   bookingEquipment: BookingEquipment[];
   rentalReady: boolean;
   payments: Payment[];
+  team: TeamMember[];
   metrics: Metrics;
 };

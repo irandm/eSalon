@@ -45,6 +45,7 @@ import { TicketsModule } from "./tickets-module";
 import { AttendanceModule } from "./attendance-module";
 import { RentalModule } from "./rental-module";
 import { PaymentsModule } from "./payments-module";
+import { TeamModule } from "./team-module";
 type View =
   | "dashboard"
   | "venues"
@@ -80,7 +81,7 @@ export function Workspace({ initialView }: { initialView: View }) {
     selectOrganization,
     setData,
   } = workspace;
-  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, rentalReady, payments, metrics } = data;
+  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, rentalReady, payments, team, metrics } = data;
   const org = organization?.id ?? "",
     orgName = organization?.name ?? "سازمان من",
     role = organization?.role ?? "customer";
@@ -824,22 +825,22 @@ export function Workspace({ initialView }: { initialView: View }) {
                 />
               )}
               {view === "settings" && (
-                <section className="panel settings-panel">
-                  <h2>اطلاعات فضای کاری</h2>
-                  <dl>
-                    <dt>نام مجموعه</dt>
-                    <dd>{orgName}</dd>
-                    <dt>محیط</dt>
-                    <dd>متصل به Supabase</dd>
-                    <dt>منطقه زمانی</dt>
-                    <dd>تهران</dd>
-                    <dt>واحد نمایش قیمت</dt>
-                    <dd>تومان (پرداخت‌ها در پایگاه داده: ریال)</dd>
-                  </dl>
-                  <p className="module-note">
-                    نقش اعضا باید توسط مدیر مجاز در پایگاه داده تخصیص داده شود.
-                  </p>
-                </section>
+                <div className="feature-stack">
+                  <section className="panel settings-panel">
+                    <h2>اطلاعات فضای کاری</h2>
+                    <dl>
+                      <dt>نام مجموعه</dt>
+                      <dd>{orgName}</dd>
+                      <dt>محیط</dt>
+                      <dd>متصل به Supabase</dd>
+                      <dt>منطقه زمانی</dt>
+                      <dd>تهران</dd>
+                      <dt>واحد نمایش قیمت</dt>
+                      <dd>تومان (پرداخت‌ها در پایگاه داده: ریال)</dd>
+                    </dl>
+                  </section>
+                  <TeamModule organizationId={org} members={team} role={role} onRefresh={() => refresh(org)} />
+                </div>
               )}
               {view === "payments" && (
                 <PaymentsModule

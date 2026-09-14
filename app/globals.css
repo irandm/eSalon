@@ -1791,10 +1791,35 @@ td small {
 .payment-done { display: inline-flex; align-items: center; gap: 5px; color: #4a855c; font-size: 11px; }
 .payment-history-panel table { min-width: 720px; }
 .payment-history-panel code { font-size: 10px; color: #718379; }
+.team-stack { gap: 18px; }
+.team-panel { overflow: visible; }
+.team-invite-row { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(190px, 1fr) 155px auto; gap: 11px; align-items: end; border-top: 1px solid var(--line); padding: 17px 22px; }
+.team-invite-row b, .team-invite-row small { display: block; }
+.team-invite-row b { font-size: 12px; }
+.team-invite-row small { color: var(--muted); font-size: 10px; margin-top: 5px; line-height: 1.7; }
+.team-invite-row input, .team-invite-row select, .team-row select { border: 1px solid #dfe8e1; border-radius: 7px; padding: 9px 10px; background: #fff; color: var(--ink); min-width: 0; }
+.team-invite-row .primary { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+.team-list { border-top: 1px solid var(--line); }
+.team-row { display: grid; grid-template-columns: 34px minmax(180px, 1.4fr) 130px 155px auto auto; gap: 11px; align-items: center; padding: 13px 22px; border-bottom: 1px solid var(--line); }
+.team-row:last-child { border-bottom: 0; }
+.team-avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #5f8e6d; background: #edf6ef; }
+.team-identity b, .team-identity small { display: block; }
+.team-identity b { font-size: 12px; }
+.team-identity small { color: var(--muted); font-size: 10px; margin-top: 4px; overflow-wrap: anywhere; }
+.team-current-role { color: #708278; font-size: 11px; }
+@media (max-width: 900px) {
+  .team-invite-row { grid-template-columns: 1fr 1fr; }
+  .team-invite-row > div { grid-column: 1 / -1; }
+  .team-row { grid-template-columns: 34px minmax(160px, 1fr) auto auto; }
+  .team-current-role { display: none; }
+}
 @media (max-width: 700px) {
   .payment-provider-row { align-items: stretch; flex-direction: column; }
   .payment-booking-row { grid-template-columns: 1fr auto; }
   .payment-booking-row .primary, .payment-booking-row .payment-done { grid-column: 1 / -1; justify-self: start; }
+  .team-invite-row { grid-template-columns: 1fr; }
+  .team-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+  .team-row select, .team-row .secondary { grid-column: 2 / -1; }
 }
 
 @media (max-width: 900px) {

@@ -66,6 +66,12 @@ before(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL("../supabase/migrations/0006_team_management.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   for (const user of [ownerA, ownerB, manager, operator, customer])
     await db.query("insert into auth.users(id) values($1)", [user]);
   await asUser(ownerA);
@@ -413,6 +419,26 @@ test("booking payment intents are idempotent and trusted verification checks amo
   assert.equal(
     (await db.query("select status,provider from public.payments where id=$1", [first.paymentId])).rows[0].status,
     "verified",
+  );
+});
+test("organization owners manage members without losing the last owner", async () => {
+  await admin();
+  await db.query("update auth.users set email=$1 where id=$2", ["manager@esalon.test", manager]);
+  await asUser(ownerA);
+  await db.query("select public.add_organization_member($1,'manager@esalon.test','checkin_operator')", [orgA]);
+  assert.equal(
+    (await db.query("select role from public.organization_members where organization_id=$1 and user_id=$2", [orgA, manager])).rows[0].role,
+    "checkin_operator",
+  );
+  await db.query("select public.change_member_role($1,$2,'event_manager')", [orgA, manager]);
+  await denied(
+    () => db.query("select public.remove_organization_member($1,$2)", [orgA, ownerA]),
+    "22023",
+  );
+  await db.query("select public.remove_organization_member($1,$2)", [orgA, manager]);
+  assert.equal(
+    (await db.query("select * from public.organization_members where organization_id=$1 and user_id=$2", [orgA, manager])).rows.length,
+    0,
   );
 });
 test("database aggregates exceed API row caps and exclude other tenants", async () => {
