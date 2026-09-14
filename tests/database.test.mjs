@@ -40,12 +40,14 @@ before(async () => {
   );
   // Exercise hardening against Supabase-style inherited default privileges.
   await db.exec("grant all on all tables in schema public to authenticated;");
-  await db.exec(
-    await readFile(
-      new URL("../supabase/migrations/0002_persistence.sql", import.meta.url),
-      "utf8",
-    ),
+  const repairMigration = await readFile(
+    new URL("../supabase/migrations/0002_repair.sql", import.meta.url),
+    "utf8",
   );
+  await db.exec(repairMigration);
+  // The repair migration must also be safe when the original migration (or a
+  // previous repair attempt) already created part of its objects.
+  await db.exec(repairMigration);
   for (const user of [ownerA, ownerB, manager, operator, customer])
     await db.query("insert into auth.users(id) values($1)", [user]);
   await asUser(ownerA);

@@ -27,7 +27,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_KEY
 
 کلید service role را هرگز در متغیرهای NEXT_PUBLIC قرار ندهید.
 
-۴. برای پروژه جدید، فایل‌های `supabase/migrations/0001_initial.sql` و سپس `supabase/migrations/0002_persistence.sql` را به‌ترتیب در SQL Editor اجرا کنید. اگر نسخه اولیه قبلاً اعمال شده، فقط `0002_persistence.sql` را اجرا کنید؛ migration اولیه را روی دیتابیس موجود تکرار نکنید. نسخه دوم داده‌ها را حفظ می‌کند، پروفایل حساب‌های قدیمی را می‌سازد و مجوزها را سخت‌گیرانه تنظیم می‌کند.
+۴. برای پروژه جدید، فایل‌های `supabase/migrations/0001_initial.sql` و سپس `supabase/migrations/0002_persistence.sql` را به‌ترتیب در SQL Editor اجرا کنید. اگر نسخه اولیه قبلاً اعمال شده، فقط `0002_persistence.sql` را اجرا کنید؛ migration اولیه را روی دیتابیس موجود تکرار نکنید. نسخه دوم داده‌ها را حفظ می‌کند، پروفایل حساب‌های قدیمی را می‌سازد و مجوزها را سخت‌گیرانه تنظیم می‌کند. اگر اجرای نسخه دوم با خطایی مانند `column "updated_at" already exists` متوقف شد، به‌جای اجرای دوباره همان فایل، `supabase/migrations/0002_repair.sql` را اجرا کنید؛ این نسخه برای اجرای ناقص یا تکراری طراحی شده و داده‌ها را حذف نمی‌کند.
 
 ۵. در Supabase Auth، آدرس سایت و مسیر `/login/` را در Redirect URLs ثبت کنید و تأیید ایمیل را فعال نگه دارید. برای ایمیل‌های واقعی SMTP تنظیم کنید.
 
@@ -49,7 +49,7 @@ app/                    صفحات App Router و سبک سراسری
 components/             داشبورد، احراز هویت، فرم سالن
 lib/                    اتصال Supabase، repository، نوع‌ها و اعتبارسنجی
 public/                 آیکن، manifest، service worker
-supabase/migrations/    طرح داده، RLS و توابع تراکنشی
+supabase/migrations/    طرح داده، RLS و توابع تراکنشی؛ شامل migration ترمیمی
 tests/                  آزمون‌های اعتبارسنجی، صفحه‌بندی، PostgreSQL و RLS
 ```
 
