@@ -49,13 +49,14 @@ function isMissingRentalSchema(error: unknown) {
 }
 async function organizationRows<T extends DataTable>(table: T, orgId: string) {
   if (!orgId) throw new Error("Missing organization");
+  const orderColumn = table === "booking_equipment" ? "booking_id" : "id";
   return collectPages<Row<T>>(
     (from, to) =>
       requireSupabase()
         .from(table as DataTable)
         .select("*")
         .eq("organization_id", orgId)
-        .order("id")
+        .order(orderColumn)
         .range(from, to) as unknown as PromiseLike<{
         data: Row<T>[] | null;
         error: unknown;
