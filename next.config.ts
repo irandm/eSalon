@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "export",
-  // Keep development compilation from overwriting production build artifacts.
-  distDir: process.env.NODE_ENV === "development" ? ".next" : ".next-production",
+  // In export mode distDir names the exported site; isolate the dev cache too.
+  distDir: process.env.NODE_ENV === "development" ? ".next-dev" : "out",
   trailingSlash: true,
   images: { unoptimized: true },
   poweredByHeader: false,
