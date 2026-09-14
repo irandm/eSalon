@@ -1,4 +1,16 @@
 export function dataError(error: unknown): string {
+  const message =
+    error && typeof error === "object" && "message" in error
+      ? String(error.message).toLowerCase()
+      : "";
+  const status =
+    error && typeof error === "object" && "status" in error
+      ? Number(error.status)
+      : 0;
+  if (status === 401 || message.includes("jwt") || message.includes("refresh token"))
+    return "نشست ورود شما منقضی شده است. دوباره وارد شوید.";
+  if (message.includes("failed to fetch") || message.includes("networkerror"))
+    return "دسترسی مرورگر به Supabase برقرار نشد. اتصال اینترنت و آدرس Supabase را بررسی کنید.";
   const code =
     error && typeof error === "object" && "code" in error
       ? String(error.code)

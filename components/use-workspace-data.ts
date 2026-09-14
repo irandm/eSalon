@@ -86,7 +86,17 @@ export function useWorkspaceData() {
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (generation !== identityRequest.current) return;
       if (authError) {
-        if (authError.name === "AuthSessionMissingError") {
+        const authMessage = authError.message?.toLowerCase?.() ?? "";
+        if (
+          authError.name === "AuthSessionMissingError" ||
+          authError.status === 401 ||
+          authMessage.includes("jwt") ||
+          authMessage.includes("refresh token")
+        ) {
+          // A stale token must not leave the workspace in a permanent generic
+          // connection-error state. Clear only the local session and let the
+          // user sign in again against the configured Supabase project.
+          void supabase.auth.signOut({ scope: "local" });
           currentUser.current = null;
           setStatus("signed-out");
           return;
