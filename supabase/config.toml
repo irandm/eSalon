@@ -1,0 +1,12 @@
+project_id = "e-salon"
+
+[functions.payment-create]
+verify_jwt = true
+
+[functions.payment-status]
+verify_jwt = true
+
+# Banks return through the browser without a Supabase session header.
+# The handler validates binding and verifies payment server-to-server.
+[functions.payment-callback]
+verify_jwt = false

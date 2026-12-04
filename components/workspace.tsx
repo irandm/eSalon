@@ -26,6 +26,7 @@ import {
   CircleHelp,
   Clock3,
   LoaderCircle,
+  Award,
 } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { supabase } from "@/lib/supabase";
@@ -46,6 +47,8 @@ import { AttendanceModule } from "./attendance-module";
 import { RentalModule } from "./rental-module";
 import { PaymentsModule } from "./payments-module";
 import { TeamModule } from "./team-module";
+import { ReportsModule } from "./reports-module";
+import { CertificatesModule } from "./certificates-module";
 type View =
   | "dashboard"
   | "venues"
@@ -54,6 +57,7 @@ type View =
   | "tickets"
   | "payments"
   | "attendance"
+  | "certificates"
   | "reports"
   | "settings";
 const nav = [
@@ -64,6 +68,7 @@ const nav = [
   { id: "tickets", label: "بلیت‌ها", icon: Ticket },
   { id: "payments", label: "تراکنش‌ها", icon: CreditCard },
   { id: "attendance", label: "حضور و غیاب", icon: ScanLine },
+  { id: "certificates", label: "گواهی‌ها", icon: Award },
   { id: "reports", label: "گزارش‌ها", icon: ChartNoAxesCombined },
 ] as const;
 export function Workspace({ initialView }: { initialView: View }) {
@@ -76,12 +81,28 @@ export function Workspace({ initialView }: { initialView: View }) {
     data,
     error,
     loading,
+    dataReady,
     refresh,
     initialize,
     selectOrganization,
     setData,
   } = workspace;
-  const { venues, events, bookings, blocks, ticketTypes, tickets, attendance, equipment, bookingEquipment, rentalReady, payments, team, metrics } = data;
+  const {
+    venues,
+    events,
+    bookings,
+    blocks,
+    ticketTypes,
+    tickets,
+    attendance,
+    certificates,
+    equipment,
+    bookingEquipment,
+    rentalReady,
+    payments,
+    team,
+    metrics,
+  } = data;
   const org = organization?.id ?? "",
     orgName = organization?.name ?? "سازمان من",
     role = organization?.role ?? "customer";
@@ -310,6 +331,9 @@ export function Workspace({ initialView }: { initialView: View }) {
           ))}
         </nav>
         <div className="sidebar-bottom">
+          <Link href="/customer/" className="nav-item">
+            <Ticket size={20} /> رزرو و خرید مشتری
+          </Link>
           <button className="nav-item" onClick={() => changeView("settings")}>
             <Settings size={20} />
             تنظیمات
@@ -452,7 +476,7 @@ export function Workspace({ initialView }: { initialView: View }) {
                 تلاش دوباره
               </button>
             </section>
-          ) : loading ? (
+          ) : loading && !dataReady ? (
             <section
               className="panel empty-state"
               role="status"
@@ -725,6 +749,11 @@ export function Workspace({ initialView }: { initialView: View }) {
                             ))}
                           </div>
                           <div className="venue-actions">
+                            {v.active && (
+                              <Link className="secondary" href={`/listing/?kind=venue&id=${v.id}`}>
+                                <ArrowUpLeft size={16} aria-hidden="true" /> صفحهٔ عمومی
+                              </Link>
+                            )}
                             <button
                               className="secondary"
                               onClick={() => {
@@ -791,22 +820,10 @@ export function Workspace({ initialView }: { initialView: View }) {
                   onRefresh={() => refresh(org)}
                 />
               )}
-              {view === "reports" && (
-                <section className="panel report-panel">
-                  <ChartNoAxesCombined size={40} />
-                  <h2>گزارش عملکرد مجموعه</h2>
-                  <p>
-                    تعداد رویدادها، رزروها، درآمد و حضور را در قالب CSV دریافت
-                    کنید.
-                  </p>
-                  <button className="primary" onClick={exportReport}>
-                    <ArrowDownToLine size={18} />
-                    دریافت گزارش CSV
-                  </button>
-                </section>
-              )}
+              {view === "reports" && <ReportsModule data={data} />}
               {view === "tickets" && (
                 <TicketsModule
+                  customerId={workspace.userId ?? undefined}
                   events={events}
                   ticketTypes={ticketTypes}
                   tickets={tickets}
@@ -820,6 +837,17 @@ export function Workspace({ initialView }: { initialView: View }) {
                   ticketTypes={ticketTypes}
                   tickets={tickets}
                   attendance={attendance}
+                  role={role}
+                  onRefresh={() => refresh(org)}
+                />
+              )}
+              {view === "certificates" && (
+                <CertificatesModule
+                  events={events}
+                  ticketTypes={ticketTypes}
+                  tickets={tickets}
+                  attendance={attendance}
+                  certificates={certificates}
                   role={role}
                   onRefresh={() => refresh(org)}
                 />
@@ -839,7 +867,12 @@ export function Workspace({ initialView }: { initialView: View }) {
                       <dd>تومان (پرداخت‌ها در پایگاه داده: ریال)</dd>
                     </dl>
                   </section>
-                  <TeamModule organizationId={org} members={team} role={role} onRefresh={() => refresh(org)} />
+                  <TeamModule
+                    organizationId={org}
+                    members={team}
+                    role={role}
+                    onRefresh={() => refresh(org)}
+                  />
                 </div>
               )}
               {view === "payments" && (

@@ -31,7 +31,13 @@ export type Event = {
 };
 export type EventInput = Pick<
   Event,
-  "title" | "description" | "starts_at" | "ends_at" | "capacity" | "status" | "venue_id"
+  | "title"
+  | "description"
+  | "starts_at"
+  | "ends_at"
+  | "capacity"
+  | "status"
+  | "venue_id"
 >;
 export type TicketKind = "free" | "paid" | "vip";
 export type TicketType = {
@@ -61,6 +67,13 @@ export type Attendance = {
   operator_id: string;
   checked_in_at: string;
 };
+export type Certificate = {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  verification_code: string;
+  issued_at: string;
+};
 export type Booking = {
   id: string;
   organization_id: string;
@@ -72,6 +85,8 @@ export type Booking = {
   status: string;
   total_amount?: number;
   customer_note?: string;
+  expires_at?: string | null;
+  closure_reason?: string | null;
   created_at?: string;
 };
 export type Equipment = {
@@ -104,6 +119,8 @@ export type Payment = {
   provider_reference?: string | null;
   status: "pending" | "verified" | "failed" | "refunded" | string;
   metadata?: Record<string, unknown>;
+  checkout_started_at?: string | null;
+  expires_at?: string | null;
   verified_at?: string | null;
   created_at: string;
 };
@@ -144,6 +161,7 @@ export type WorkspaceData = {
   ticketTypes: TicketType[];
   tickets: Ticket[];
   attendance: Attendance[];
+  certificates: Certificate[];
   equipment: Equipment[];
   bookingEquipment: BookingEquipment[];
   rentalReady: boolean;

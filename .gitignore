@@ -9,3 +9,4 @@ out/
 .test-build/
 .site-*.tgz
 .site-stage-*/
+.local/

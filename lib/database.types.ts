@@ -11,6 +11,7 @@ import type {
   Equipment,
   BookingEquipment,
   Payment,
+  Certificate,
 } from "./types";
 export type Json =
   | string
@@ -60,11 +61,30 @@ export type Database = {
         operator_id: string;
         checked_in_at: string;
       }>;
+      certificates: Table<Certificate>;
       tickets: Table<Ticket>;
       ticket_types: Table<TicketType>;
     };
     Views: Record<string, never>;
     Functions: {
+      refresh_order_expiry: { Args: { p_org: string }; Returns: undefined };
+      customer_venue_catalog: { Args: { p_offset?: number }; Returns: Json };
+      public_listing: { Args: { p_kind: string; p_id: string }; Returns: Json };
+      public_catalog: {
+        Args: {
+          p_kind: string;
+          p_search?: string;
+          p_min_capacity?: number;
+          p_max_price?: number;
+          p_offset?: number;
+          p_day?: string;
+        };
+        Returns: Json;
+      };
+      public_venue_schedule: {
+        Args: { p_venue_id: string; p_day: string };
+        Returns: Json;
+      };
       create_organization: { Args: { org_name: string }; Returns: string };
       dashboard_metrics: { Args: { org: string }; Returns: Json };
       create_ticket_type: {
@@ -77,7 +97,10 @@ export type Database = {
         };
         Returns: string;
       };
-      delete_ticket_type: { Args: { p_ticket_type_id: string }; Returns: boolean };
+      delete_ticket_type: {
+        Args: { p_ticket_type_id: string };
+        Returns: boolean;
+      };
       purchase_tickets: {
         Args: {
           p_event_id: string;
@@ -101,7 +124,10 @@ export type Database = {
         };
         Returns: string;
       };
-      delete_venue_equipment: { Args: { p_equipment_id: string }; Returns: boolean };
+      delete_venue_equipment: {
+        Args: { p_equipment_id: string };
+        Returns: boolean;
+      };
       create_venue_rental: {
         Args: {
           p_venue_id: string;
@@ -113,13 +139,20 @@ export type Database = {
         };
         Returns: Json;
       };
-      change_booking_status: { Args: { p_booking_id: string; p_status: string }; Returns: boolean };
+      change_booking_status: {
+        Args: { p_booking_id: string; p_status: string };
+        Returns: boolean;
+      };
       create_booking_payment: {
         Args: { p_booking_id: string; p_provider?: string };
         Returns: Json;
       };
       verify_payment_webhook: {
-        Args: { p_payment_id: string; p_provider_reference: string; p_amount: number };
+        Args: {
+          p_payment_id: string;
+          p_provider_reference: string;
+          p_amount: number;
+        };
         Returns: Json;
       };
       add_organization_member: {
@@ -133,6 +166,15 @@ export type Database = {
       remove_organization_member: {
         Args: { p_organization_id: string; p_user_id: string };
         Returns: boolean;
+      };
+      cancel_ticket_payment: {
+        Args: { p_payment_id: string };
+        Returns: boolean;
+      };
+      issue_certificate: { Args: { p_ticket_id: string }; Returns: string };
+      verify_certificate: {
+        Args: { p_verification_code: string };
+        Returns: Json;
       };
     };
     Enums: { app_role: Role };

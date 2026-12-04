@@ -4,6 +4,21 @@ import Link from "next/link";
 import { ArrowLeft, Building2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { authSchema } from "@/lib/validation";
+
+function loginDestination(search: URLSearchParams) {
+  if (search.getAll("next").length !== 1 || search.get("next") !== "customer")
+    return "/dashboard/";
+  const selections = ["venue", "event"].flatMap((key) =>
+    search.getAll(key).map((id) => [key, id] as const),
+  );
+  if (selections.length !== 1) return "/customer/";
+  const [[key, id]] = selections;
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  return uuid.test(id)
+    ? `/customer/?${new URLSearchParams({ [key]: id })}`
+    : "/customer/";
+}
+
 export function AuthForm() {
   const [signup, setSignup] = useState(false),
     [busy, setBusy] = useState(false),
@@ -25,19 +40,31 @@ export function AuthForm() {
     }
     setBusy(true);
     try {
+      const destination = loginDestination(
+        new URLSearchParams(window.location.search),
+      );
+      const confirmation = new URL("/login/", window.location.origin);
+      if (destination.startsWith("/customer/")) {
+        confirmation.searchParams.set("next", "customer");
+        const selection = new URL(destination, window.location.origin)
+          .searchParams;
+        selection.forEach((id, kind) =>
+          confirmation.searchParams.set(kind, id),
+        );
+      }
       const { error } = signup
         ? await supabase.auth.signUp({
             ...parsed.data,
             options: {
               data: { full_name: form.get("full_name") },
-              emailRedirectTo: window.location.origin + "/login/",
+              emailRedirectTo: confirmation.href,
             },
           })
         : await supabase.auth.signInWithPassword(parsed.data);
       if (error) throw error;
       if (signup)
         setMessage("حساب ساخته شد. برای تأیید حساب، ایمیل خود را بررسی کنید.");
-      else window.location.assign("/");
+      else window.location.assign(destination);
     } catch {
       setMessage("عملیات انجام نشد. اطلاعات ورود و اتصال خود را بررسی کنید.");
     } finally {
@@ -109,7 +136,7 @@ export function AuthForm() {
         >
           {signup ? "حساب دارید؟ وارد شوید" : "حساب ندارید؟ ثبت‌نام کنید"}
         </button>
-        <Link href="/" className="demo-link">
+        <Link href="/dashboard/" className="demo-link">
           مشاهده فضای کاری <ArrowLeft size={16} />
         </Link>
       </div>

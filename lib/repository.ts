@@ -10,6 +10,7 @@ import type {
   TicketType,
   Equipment,
   Payment,
+  Certificate,
   TeamMember,
   Venue,
   VenueInput,
@@ -43,7 +44,8 @@ type DataTable =
   | "attendance"
   | "venue_equipment"
   | "booking_equipment"
-  | "payments";
+  | "payments"
+  | "certificates";
 type Row<T extends DataTable> = Database["public"]["Tables"][T]["Row"];
 function isMissingRentalSchema(error: unknown) {
   if (!error || typeof error !== "object") return false;
@@ -53,18 +55,18 @@ function isMissingRentalSchema(error: unknown) {
 async function organizationRows<T extends DataTable>(table: T, orgId: string) {
   if (!orgId) throw new Error("Missing organization");
   const orderColumn = table === "booking_equipment" ? "booking_id" : "id";
-  return collectPages<Row<T>>(
-    (from, to) =>
-      requireSupabase()
-        .from(table as DataTable)
-        .select("*")
-        .eq("organization_id", orgId)
-        .order(orderColumn)
-        .range(from, to) as unknown as PromiseLike<{
-        data: Row<T>[] | null;
-        error: unknown;
-      }>,
-  );
+  return collectPages<Row<T>>((from, to) => {
+    let query = requireSupabase()
+      .from(table as DataTable)
+      .select("*")
+      .eq("organization_id", orgId)
+      .order(orderColumn);
+    if (table === "booking_equipment") query = query.order("equipment_id");
+    return query.range(from, to) as unknown as PromiseLike<{
+      data: Row<T>[] | null;
+      error: unknown;
+    }>;
+  });
 }
 const metricsSchema = z.object({
   events: z.number(),
@@ -76,7 +78,20 @@ const metricsSchema = z.object({
   seriesMonths: z.array(z.string()).length(12),
 });
 export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
-  const [venues, events, bookings, blocks, ticketTypes, tickets, attendance, payments, team, stats] = await Promise.all([
+  await refreshOrderExpiry(orgId);
+  const [
+    venues,
+    events,
+    bookings,
+    blocks,
+    ticketTypes,
+    tickets,
+    attendance,
+    certificates,
+    payments,
+    team,
+    stats,
+  ] = await Promise.all([
     organizationRows("venues", orgId),
     organizationRows("events", orgId),
     organizationRows("bookings", orgId),
@@ -84,6 +99,7 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     organizationRows("ticket_types", orgId),
     organizationRows("tickets", orgId),
     organizationRows("attendance", orgId),
+    organizationRows("certificates", orgId),
     organizationRows("payments", orgId),
     loadTeamMembers(orgId),
     requireSupabase().rpc("dashboard_metrics", { org: orgId }),
@@ -109,6 +125,7 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     ticketTypes,
     tickets,
     attendance,
+    certificates,
     equipment,
     bookingEquipment,
     rentalReady,
@@ -117,19 +134,180 @@ export async function loadWorkspace(orgId: string): Promise<WorkspaceData> {
     metrics: metricsSchema.parse(stats.data),
   };
 }
+export async function refreshOrderExpiry(orgId: string) {
+  const { error } = await requireSupabase().rpc("refresh_order_expiry", {
+    p_org: orgId,
+  });
+  // A rolling frontend update must not break installations awaiting migration 0010.
+  if (error && error.code !== "PGRST202") throw error;
+}
+
+export async function loadCustomerData(userId: string) {
+  const db = requireSupabase();
+  const venues: Venue[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const { data, error } = await db.rpc("customer_venue_catalog", {
+      p_offset: offset,
+    });
+    if (error) throw error;
+    const page = data as unknown as Venue[];
+    venues.push(...page);
+    if (page.length < 500) break;
+  }
+  const [
+    bookings,
+    tickets,
+    payments,
+    events,
+    ticketTypes,
+    equipment,
+    bookingEquipment,
+    attendance,
+    certificates,
+  ] = await Promise.all([
+    collectPages((from, to) =>
+      db
+        .from("bookings")
+        .select("*")
+        .eq("customer_id", userId)
+        .order("id")
+        .range(from, to),
+    ),
+    collectPages((from, to) =>
+      db
+        .from("tickets")
+        .select("*")
+        .eq("customer_id", userId)
+        .order("id")
+        .range(from, to),
+    ),
+    collectPages((from, to) =>
+      db
+        .from("payments")
+        .select("*")
+        .eq("customer_id", userId)
+        .order("id")
+        .range(from, to),
+    ),
+    collectPages((from, to) =>
+      db.from("events").select("*").order("id").range(from, to),
+    ),
+    collectPages((from, to) =>
+      db.from("ticket_types").select("*").order("id").range(from, to),
+    ),
+    collectPages((from, to) =>
+      db
+        .from("venue_equipment")
+        .select("*")
+        .eq("active", true)
+        .order("id")
+        .range(from, to),
+    ),
+    collectPages((from, to) =>
+      db
+        .from("booking_equipment")
+        .select("*")
+        .order("booking_id")
+        .order("equipment_id")
+        .range(from, to),
+    ),
+    collectPages((from, to) =>
+      db.from("attendance").select("*").order("id").range(from, to),
+    ),
+    collectPages((from, to) =>
+      db.from("certificates").select("*").order("id").range(from, to),
+    ),
+  ]);
+  const bookingIds = new Set(bookings.map((b) => b.id));
+  const ticketIds = new Set(tickets.map((t) => t.id));
+  // Explicitly filter history even when the user also has a staff role.
+  return {
+    venues,
+    bookings,
+    tickets,
+    payments,
+    events,
+    ticketTypes,
+    equipment,
+    bookingEquipment: bookingEquipment.filter((b) =>
+      bookingIds.has(b.booking_id),
+    ),
+    attendance: attendance.filter((a) => ticketIds.has(a.ticket_id)),
+    certificates: certificates.filter((c) => ticketIds.has(c.ticket_id)),
+  };
+}
 export async function loadTeamMembers(orgId: string): Promise<TeamMember[]> {
   if (!orgId) return [];
   const db = requireSupabase();
-  const members = await collectPages<{ organization_id: string; user_id: string; role: TeamMember["role"] }>(
-    (from, to) => db.from("organization_members").select("organization_id,user_id,role").eq("organization_id", orgId).order("user_id").range(from, to) as unknown as PromiseLike<{ data: { organization_id: string; user_id: string; role: TeamMember["role"] }[] | null; error: unknown }>,
+  const members = await collectPages<{
+    organization_id: string;
+    user_id: string;
+    role: TeamMember["role"];
+  }>(
+    (from, to) =>
+      db
+        .from("organization_members")
+        .select("organization_id,user_id,role")
+        .eq("organization_id", orgId)
+        .order("user_id")
+        .range(from, to) as unknown as PromiseLike<{
+        data:
+          | {
+              organization_id: string;
+              user_id: string;
+              role: TeamMember["role"];
+            }[]
+          | null;
+        error: unknown;
+      }>,
   );
   if (!members.length) return [];
-  const profiles = await collectPages<{ id: string; full_name: string; email: string }>((from, to) =>
-    db.from("users").select("id,full_name,email").in("id", members.map((member) => member.user_id)).order("id").range(from, to) as unknown as PromiseLike<{ data: { id: string; full_name: string; email: string }[] | null; error: unknown }>,
-  );
+  let profiles: { id: string; full_name: string; email?: string }[];
+  try {
+    profiles = await collectPages<{
+      id: string;
+      full_name: string;
+      email: string;
+    }>(
+      (from, to) =>
+        db
+          .from("users")
+          .select("id,full_name,email")
+          .in(
+            "id",
+            members.map((member) => member.user_id),
+          )
+          .order("id")
+          .range(from, to) as unknown as PromiseLike<{
+          data: { id: string; full_name: string; email: string }[] | null;
+          error: unknown;
+        }>,
+    );
+  } catch (error) {
+    const failure = error as { code?: string; message?: string };
+    if (failure?.code !== "42703" || !failure.message?.includes("users.email"))
+      throw error;
+    // Older installations do not have the team migration yet.
+    profiles = await collectPages<{ id: string; full_name: string }>(
+      (from, to) =>
+        db
+          .from("users")
+          .select("id,full_name")
+          .in(
+            "id",
+            members.map((member) => member.user_id),
+          )
+          .order("id")
+          .range(from, to),
+    );
+  }
   return members.map((member) => {
     const profile = profiles.find((item) => item.id === member.user_id);
-    return { ...member, full_name: profile?.full_name ?? "کاربر بدون نام", email: profile?.email ?? "" };
+    return {
+      ...member,
+      full_name: profile?.full_name ?? "کاربر بدون نام",
+      email: profile?.email ?? "",
+    };
   });
 }
 export async function loadIdentity(userId: string) {
@@ -224,7 +402,12 @@ export async function cancelEvent(orgId: string, eventId: string) {
 }
 export async function createTicketType(
   eventId: string,
-  input: { name: string; kind: "free" | "paid" | "vip"; price: number; capacity: number },
+  input: {
+    name: string;
+    kind: "free" | "paid" | "vip";
+    price: number;
+    capacity: number;
+  },
 ) {
   const clean = ticketTypeSchema.parse(input);
   const { data, error } = await requireSupabase().rpc("create_ticket_type", {
@@ -248,12 +431,13 @@ export async function purchaseTickets(
   eventId: string,
   ticketTypeId: string,
   quantity: number,
+  idempotencyKey = crypto.randomUUID(),
 ) {
   const { data, error } = await requireSupabase().rpc("purchase_tickets", {
     p_event_id: eventId,
     p_ticket_type_id: ticketTypeId,
     p_quantity: quantity,
-    p_idempotency_key: crypto.randomUUID(),
+    p_idempotency_key: idempotencyKey,
   });
   if (error) throw error;
   return data;
@@ -263,9 +447,32 @@ export async function checkInTicket(token: string) {
   if (error) throw error;
   return data;
 }
+
+export async function issueCertificate(ticketId: string) {
+  const { data, error } = await requireSupabase().rpc("issue_certificate", {
+    p_ticket_id: ticketId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function verifyCertificate(verificationCode: string) {
+  const { data, error } = await requireSupabase().rpc("verify_certificate", {
+    p_verification_code: verificationCode,
+  });
+  if (error) throw error;
+  return data;
+}
 export async function saveEquipment(
   venueId: string,
-  input: { name: string; category: string; quantity: number; unit_price: number; details: string; active: boolean },
+  input: {
+    name: string;
+    category: string;
+    quantity: number;
+    unit_price: number;
+    details: string;
+    active: boolean;
+  },
   existing?: Equipment,
 ) {
   const { data, error } = await requireSupabase().rpc("save_venue_equipment", {
@@ -282,9 +489,12 @@ export async function saveEquipment(
   return data;
 }
 export async function removeEquipment(equipmentId: string) {
-  const { data, error } = await requireSupabase().rpc("delete_venue_equipment", {
-    p_equipment_id: equipmentId,
-  });
+  const { data, error } = await requireSupabase().rpc(
+    "delete_venue_equipment",
+    {
+      p_equipment_id: equipmentId,
+    },
+  );
   if (error) throw error;
   return data;
 }
@@ -307,7 +517,10 @@ export async function createVenueRental(input: {
   if (error) throw error;
   return data;
 }
-export async function changeBookingStatus(bookingId: string, status: "confirmed" | "cancelled") {
+export async function changeBookingStatus(
+  bookingId: string,
+  status: "confirmed" | "cancelled",
+) {
   const { data, error } = await requireSupabase().rpc("change_booking_status", {
     p_booking_id: bookingId,
     p_status: status,
@@ -315,32 +528,72 @@ export async function changeBookingStatus(bookingId: string, status: "confirmed"
   if (error) throw error;
   return data;
 }
-export async function createBookingPayment(bookingId: string, provider: "zarinpal" | "saman" = "zarinpal") {
-  const { data, error } = await requireSupabase().rpc("create_booking_payment", {
-    p_booking_id: bookingId,
-    p_provider: provider,
-  });
+export async function createBookingPayment(
+  bookingId: string,
+  provider: "zarinpal" | "saman" = "zarinpal",
+) {
+  const { data, error } = await requireSupabase().rpc(
+    "create_booking_payment",
+    {
+      p_booking_id: bookingId,
+      p_provider: provider,
+    },
+  );
   if (error) throw error;
   return data;
 }
-export async function startGatewayCheckout(paymentId: string, provider: "zarinpal" | "saman") {
-  const { data, error } = await requireSupabase().functions.invoke("payment-create", {
-    body: { paymentId, gateway: provider },
-  });
-  if (error) throw error;
-  if (!data?.redirect) throw new Error(data?.error || "پاسخ درگاه پرداخت ناقص است.");
+export async function startGatewayCheckout(
+  paymentId: string,
+  provider: "zarinpal" | "saman",
+) {
+  const { data, error } = await requireSupabase().functions.invoke(
+    "payment-create",
+    {
+      body: { paymentId, gateway: provider },
+    },
+  );
+  if (error) await throwPaymentError(error);
+  if (!data?.redirect)
+    throw { code: "APP_ERROR", message: "پاسخ درگاه پرداخت ناقص است." };
   return data;
 }
-export async function addOrganizationMember(organizationId: string, email: string, role: TeamMember["role"]) {
-  const { data, error } = await requireSupabase().rpc("add_organization_member", {
-    p_organization_id: organizationId,
-    p_email: email,
-    p_role: role,
-  });
+async function throwPaymentError(error: unknown): Promise<never> {
+  if (
+    error &&
+    typeof error === "object" &&
+    "context" in error &&
+    error.context instanceof Response
+  ) {
+    const body = await error.context
+      .clone()
+      .json()
+      .catch(() => null);
+    if (typeof body?.error === "string")
+      throw { code: "APP_ERROR", message: body.error };
+  }
+  throw error;
+}
+export async function addOrganizationMember(
+  organizationId: string,
+  email: string,
+  role: TeamMember["role"],
+) {
+  const { data, error } = await requireSupabase().rpc(
+    "add_organization_member",
+    {
+      p_organization_id: organizationId,
+      p_email: email,
+      p_role: role,
+    },
+  );
   if (error) throw error;
   return data;
 }
-export async function changeMemberRole(organizationId: string, userId: string, role: TeamMember["role"]) {
+export async function changeMemberRole(
+  organizationId: string,
+  userId: string,
+  role: TeamMember["role"],
+) {
   const { data, error } = await requireSupabase().rpc("change_member_role", {
     p_organization_id: organizationId,
     p_user_id: userId,
@@ -349,11 +602,17 @@ export async function changeMemberRole(organizationId: string, userId: string, r
   if (error) throw error;
   return data;
 }
-export async function removeOrganizationMember(organizationId: string, userId: string) {
-  const { data, error } = await requireSupabase().rpc("remove_organization_member", {
-    p_organization_id: organizationId,
-    p_user_id: userId,
-  });
+export async function removeOrganizationMember(
+  organizationId: string,
+  userId: string,
+) {
+  const { data, error } = await requireSupabase().rpc(
+    "remove_organization_member",
+    {
+      p_organization_id: organizationId,
+      p_user_id: userId,
+    },
+  );
   if (error) throw error;
   return data;
 }
@@ -405,4 +664,20 @@ export async function removeBlock(orgId: string, id: string) {
     .select("id")
     .single();
   if (error) throw error;
+}
+
+export async function cancelTicketPayment(paymentId: string) {
+  const { error } = await requireSupabase().rpc("cancel_ticket_payment", {
+    p_payment_id: paymentId,
+  });
+  if (error) throw error;
+}
+
+export async function recheckPayment(paymentId: string) {
+  const { data, error } = await requireSupabase().functions.invoke(
+    "payment-status",
+    { body: { paymentId } },
+  );
+  if (error) await throwPaymentError(error);
+  return data as { status: string; message?: string };
 }

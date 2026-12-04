@@ -1,28 +1,13 @@
-# درگاه‌های پرداخت ای‌سالن
+# توابع پرداخت e Salon
 
-این Edge Functionها کلیدهای درگاه را سمت سرور نگه می‌دارند:
+- `payment-create`: احراز هویت و RLS، خواندن مبلغ سرور، گرفتن مجوز یک‌باره شروع، ایجاد توکن و انتقال به درگاه.
+- `payment-callback`: بررسی شناسه سفارش و تأیید مستقیم درگاه؛ سپس ثبت تراکنشی پرداخت، صدور بلیت و تأیید اجاره.
+- `payment-status`: استعلام دوباره پرداخت با مرجع ذخیره‌شده برای کاربری که مجوز مشاهده آن را دارد.
 
-- `payment-create`: تراکنش pending را از Supabase می‌خواند، مبلغ را از دیتابیس می‌گیرد، از زرین‌پال یا سامان توکن می‌گیرد و redirect را برمی‌گرداند.
-- `payment-callback`: callback درگاه را دریافت می‌کند، تراکنش را با API رسمی/ارائه‌شده‌ی درگاه verify می‌کند و فقط در صورت تطبیق مبلغ، `verify_payment_webhook` را اجرا می‌کند.
+راهنمای استقرار، Secrets و آزمون پذیرش در [راهنمای نسخه](../../docs/RELEASE.fa.md) و نمونه تنظیمات در `../functions.env.example` است. از `scripts/deploy-payments.ps1` استفاده کنید تا هر سه تابع با تنظیمات `supabase/config.toml` مستقر شوند.
 
-## Secrets
+زرین‌پال از API نسخه ۴ استفاده می‌کند. محیط sandbox هنگام ایجاد ذخیره می‌شود و تغییر محیط نمی‌تواند یک پرداخت واقعی را آزمایشی تأیید کند. مرجع callback جای authority ذخیره‌شده را نمی‌گیرد.
 
-در Supabase این مقادیر را تنظیم کنید:
+سامان تا `SAMAN_CONTRACT_CONFIRMED=true` غیرفعال است. این گزینه فقط بعد از تطبیق قرارداد API پذیرنده و آزمون واقعی فعال شود. مرجع، ترمینال و مبلغ پاسخ باید دقیقاً تطبیق داشته باشند. RefNum بازگشتی پیش از تأیید سرور درگاه ذخیره نمی‌شود.
 
-```sh
-supabase secrets set PUBLIC_APP_URL=https://your-domain.example
-supabase secrets set ZARINPAL_MERCHANT_ID=your-merchant-id
-supabase secrets set ZARINPAL_SANDBOX=true
-supabase secrets set SAMAN_TERMINAL_ID=your-terminal-id
-```
-
-کلید سرویس Supabase به‌صورت خودکار در Edge Function در دسترس است. آن را در متغیر `NEXT_PUBLIC_*` قرار ندهید.
-
-## Deploy
-
-```sh
-supabase functions deploy payment-create
-supabase functions deploy payment-callback
-```
-
-درگاه زرین‌پال از API v4 با `request.json` و `verify.json` استفاده می‌کند و سامان SEP از دریافت توکن `onlinepg/onlinepg`، انتقال به `OnlinePG/SendToken` و تأیید `verifyTxnRandomSessionkey/ipg/VerifyTransaction` استفاده می‌کند. URLها در [مستندات API زرین‌پال](https://zarinpal-lab.github.io/API-Docs/) و [راهنمای API SEP](https://gate.sepglobal.io/api/) قابل بررسی هستند؛ قبل از production مقدارهای sandbox و قرارداد پذیرندگی خود را تست کنید.
+پرداخت نامشخص خودکار لغو نمی‌شود؛ ظرفیت تا استعلام یا بررسی پذیرنده نگه داشته می‌شود. اطلاعات پذیرنده در مرورگر قرار نمی‌گیرد. آزمون‌های handler و آداپتر پاسخ‌های شبیه‌سازی‌شده دارند و اثبات پرداخت واقعی نیستند.

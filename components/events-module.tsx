@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   CalendarDays,
   Check,
@@ -258,6 +259,11 @@ export function EventsModule({
                   </span>
                 </div>
                 <div className="event-row-actions">
+                  {event.status === "published" && (
+                    <Link className="secondary compact" href={`/listing/?kind=event&id=${event.id}`}>
+                      صفحهٔ عمومی
+                    </Link>
+                  )}
                   <button type="button" className="secondary compact" onClick={() => setSelectedId(selectedId === event.id ? undefined : event.id)}>
                     <Ticket size={15} /> بلیت‌ها <ChevronDown size={14} />
                   </button>

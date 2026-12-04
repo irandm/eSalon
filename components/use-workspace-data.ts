@@ -13,6 +13,7 @@ export const emptyData = (): WorkspaceData => ({
   ticketTypes: [],
   tickets: [],
   attendance: [],
+  certificates: [],
   equipment: [],
   bookingEquipment: [],
   rentalReady: false,
@@ -38,6 +39,7 @@ export function useWorkspaceData() {
     [data, setData] = useState<WorkspaceData>(emptyData),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false);
+  const [dataReady, setDataReady] = useState(false);
   const request = useRef(0),
     identityRequest = useRef(0),
     selected = useRef(""),
@@ -49,6 +51,7 @@ export function useWorkspaceData() {
     setOrganizations([]);
     setOrganization(undefined);
     setData(emptyData());
+    setDataReady(false);
     setProfileName("");
     setError("");
     setLoading(false);
@@ -60,10 +63,14 @@ export function useWorkspaceData() {
     setError("");
     try {
       const next = await loadWorkspace(id);
-      if (version === request.current && id === selected.current) setData(next);
+      if (version === request.current && id === selected.current) {
+        setData(next);
+        setDataReady(true);
+      }
     } catch (e) {
       console.error("[e-salon] workspace load failed", e);
       if (version === request.current) {
+        setDataReady(false);
         setData(emptyData());
         setError(dataError(e));
       }
@@ -76,6 +83,7 @@ export function useWorkspaceData() {
       selected.current = next.id;
       setOrganization(next);
       setData(emptyData());
+      setDataReady(false);
       await refresh(next.id);
     },
     [refresh],
@@ -147,7 +155,7 @@ export function useWorkspaceData() {
           currentUser.current = session?.user.id ?? null;
           reset();
           setStatus("loading");
-          queueMicrotask(() => void initialize());
+          setTimeout(() => void initialize(), 0);
         }
       },
     );
@@ -167,6 +175,7 @@ export function useWorkspaceData() {
     setData,
     error,
     loading,
+    dataReady,
     refresh,
     initialize,
     selectOrganization,

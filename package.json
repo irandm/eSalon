@@ -4,18 +4,26 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
+    "start:local": "node scripts/start-local.mjs",
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
     "format": "prettier --write app components lib tests *.json *.ts *.js",
-    "test:db": "node --test tests/database.test.mjs"
+    "test:db": "node --test tests/database.test.mjs tests/team-integrity.test.mjs",
+    "typecheck:edge": "tsc -p tsconfig.edge.json",
+    "test:ui": "node tests/browser-smoke.mjs",
+    "bundle:db": "node scripts/bundle-upgrade.mjs",
+    "test:payments": "node --test tests/gateways.test.mjs tests/edge-handlers.test.mjs tests/qr.test.mjs",
+    "verify": "pnpm typecheck && pnpm typecheck:edge && pnpm test && pnpm test:db && pnpm test:payments && pnpm build"
   },
   "dependencies": {
     "@fontsource/vazirmatn": "^5.2.5",
     "@radix-ui/react-dialog": "^1.1.6",
     "@supabase/supabase-js": "^2.57.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^0.468.0",
     "next": "^15.5.12",
+    "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "zod": "^3.24.0"
@@ -23,6 +31,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
     "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "autoprefixer": "^10.4.20",
