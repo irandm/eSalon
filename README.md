@@ -1,6 +1,6 @@
 <div align="center">
 
-# RasaBoom
+# eSalon
 
 **Real-time conversational AI exhibition host** — a 3D avatar that *sees*, *recognizes*, *remembers*, and *sells*.
 
@@ -21,7 +21,7 @@ Speech-to-speech LLM dialogue · biometric face recognition & durable memory · 
 ## 🗂 Project layout
 
 ```
-RasaBoom/
+eSalon/
 ├── Dockerfile                 # lean multi-stage image (CPU torch)
 ├── docker-compose.yml         # ports + volume mounts (models, data, config, web)
 ├── requirements.txt
