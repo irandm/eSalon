@@ -1,0 +1,48 @@
+# Rabo — Python dependencies
+#   pip install -r requirements.txt
+# NOTE: PyTorch (CUDA/GPU) is installed separately — run.ps1 does.
+
+# Core LLM & async HTTP
+openai>=1.40.0
+aiohttp>=3.9.0
+python-dotenv>=1.0.0
+
+# Gemini Live API (Google AI Studio) — the real-time audio-to-audio backend
+# (llm.use_live). Provides client.aio.live for gemini-3.1-flash-live-preview.
+google-genai>=1.0.0
+
+# Local STT — required in BOTH backends now: audio is transcribed on-device
+# (Whisper large-v3-turbo, needs faster-whisper >= 1.0.3) and only text is sent,
+# so no audio is uploaded. Offline mode additionally runs the LLM on Ollama
+# (`ollama pull gemma3:4b`).
+faster-whisper>=1.0.3
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+
+# Audio
+numpy>=1.24.0
+scipy>=1.13.0
+sounddevice>=0.4.6
+soundfile>=0.13.1
+noisereduce>=3.0.0
+imageio-ffmpeg>=0.4.9
+
+transformers>=4.50
+bitsandbytes>=0.46.1
+
+# Speaker recognition.
+resemblyzer>=0.1.1
+
+# Vision
+ultralytics>=8.1.0
+opencv-python-headless>=4.8.0
+mediapipe==0.10.14
+
+insightface>=0.7.3
+
+# Avatar WebSocket bridge
+websockets>=12.0
+
+# Legacy operator dashboard
+flask>=3.0.0
+flask-cors>=4.0.0

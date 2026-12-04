@@ -1,0 +1,21 @@
+# Online presentation on Windows (AvalAI); GPU/offline models are optional.
+openai>=1.40.0
+aiohttp>=3.9.0
+python-dotenv>=1.0.0
+google-genai>=1.0.0
+numpy>=1.26,<2
+scipy>=1.13.0
+sounddevice>=0.4.6
+soundfile>=0.13.1
+noisereduce>=3.0.0
+imageio-ffmpeg>=0.4.9
+torch>=2.0.0
+torchvision>=0.15.0
+ultralytics>=8.1.0
+opencv-python-headless>=4.8.0,<4.12
+opencv-python>=4.8.0,<4.12
+opencv-contrib-python>=4.8.0,<4.12
+mediapipe==0.10.14
+websockets>=12.0
+flask>=3.0.0
+flask-cors>=4.0.0

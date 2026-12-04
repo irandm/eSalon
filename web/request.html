@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ثبت درخواست · رسابوم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#080b11;--bg-1:#0c111a;--panel:rgba(20,27,38,0.72);--stroke:rgba(255,255,255,0.09);
+    --stroke-strong:rgba(255,255,255,0.14);--ink:#eef2f8;--ink-dim:#97a3b6;--ink-faint:#5d687a;
+    --gold:#c8a456;--gold-soft:rgba(200,164,86,0.14);--good:#46c08a;--hot:#e5544d;
+    --sans:'Vazirmatn',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{min-height:100%}
+  body{font-family:var(--sans);background:
+      radial-gradient(900px 600px at 90% -10%,rgba(90,134,196,.10),transparent 60%),
+      radial-gradient(900px 700px at 0% 110%,rgba(200,164,86,.08),transparent 55%),
+      linear-gradient(160deg,var(--bg-1),var(--bg-0));
+    color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;-webkit-font-smoothing:antialiased}
+  .num{direction:ltr;unicode-bidi:isolate}
+  .card{width:min(440px,96vw);background:var(--panel);border:1px solid var(--stroke);border-radius:18px;
+    padding:26px;backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .brand{font-size:22px;font-weight:700;text-align:center;margin-bottom:4px}
+  .brand b{color:var(--gold)}
+  .sub{font-size:12.5px;color:var(--ink-faint);text-align:center;margin-bottom:22px}
+  label.fl{font-size:11.5px;color:var(--ink-faint);font-weight:600;margin-bottom:6px;display:block}
+  input,textarea{font-family:var(--sans);font-size:14px;color:var(--ink);background:rgba(255,255,255,.05);
+    border:1px solid var(--stroke-strong);border-radius:11px;padding:12px 13px;outline:none;width:100%;transition:.16s}
+  input:focus,textarea:focus{border-color:rgba(200,164,86,.55);box-shadow:0 0 0 3px rgba(200,164,86,.1)}
+  ::placeholder{color:var(--ink-faint)}
+  .field{margin-bottom:14px}
+  .btn{font-family:var(--sans);font-size:14px;font-weight:600;padding:13px 16px;border-radius:11px;cursor:pointer;width:100%;
+    border:none;background:linear-gradient(145deg,var(--gold),#9a7b34);color:#1a130a;transition:.16s}
+  .btn:hover{filter:brightness(1.07)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .btn.ghost{background:rgba(255,255,255,.05);color:var(--ink-dim);border:1px solid var(--stroke-strong);margin-top:10px}
+  .hidden{display:none}
+  .ctx{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--stroke);
+    border-radius:13px;padding:13px;margin-bottom:16px}
+  .ctx .thumb{width:58px;height:58px;border-radius:11px;background:linear-gradient(135deg,#283248,#1b2433);
+    display:grid;place-items:center;color:var(--gold);font-weight:600;overflow:hidden;flex-shrink:0}
+  .ctx .thumb img{width:100%;height:100%;object-fit:cover}
+  .ctx .nm{font-weight:600;font-size:15px}
+  .ctx .dt{font-size:12px;color:var(--ink-dim);margin-top:4px;line-height:1.6}
+  .note{font-size:12.5px;border-radius:11px;padding:11px 13px;margin-bottom:14px;line-height:1.7;display:none}
+  .note.show{display:block}
+  .note.err{background:rgba(229,84,77,.1);border:1px solid rgba(229,84,77,.3);color:#f1b4b0}
+  .note.ok{background:rgba(70,192,138,.1);border:1px solid rgba(70,192,138,.3);color:#b8e6cf}
+  .done{text-align:center;padding:10px 0}
+  .done .ico{width:64px;height:64px;border-radius:50%;background:rgba(70,192,138,.14);color:var(--good);
+    display:grid;place-items:center;font-size:32px;margin:0 auto 14px}
+  .done h2{font-size:18px;font-weight:600;margin-bottom:8px}
+  .done p{font-size:13px;color:var(--ink-dim);line-height:1.8}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">رسا<b>بوم</b></div>
+  <div class="sub">ثبت درخواست خدمات</div>
+
+  <!-- STEP 1: token -->
+  <div id="step-token">
+    <div class="note err" id="tokErr"></div>
+    <div class="field">
+      <label class="fl">کد دسترسی</label>
+      <input id="token" placeholder="کد خود را وارد کنید" autocomplete="off" style="direction:ltr;text-align:left">
+    </div>
+    <button class="btn" id="btnValidate">تأیید کد</button>
+  </div>
+
+  <!-- STEP 2: request -->
+  <div id="step-request" class="hidden">
+    <div class="ctx">
+      <div class="thumb" id="ctxThumb">—</div>
+      <div><div class="nm" id="ctxTitle"></div><div class="dt" id="ctxDetails"></div></div>
+    </div>
+    <div class="note err" id="reqErr"></div>
+    <div class="field">
+      <label class="fl">درخواست شما</label>
+      <textarea id="message" rows="4" placeholder="درخواست خود را بنویسید…"></textarea>
+    </div>
+    <div class="field">
+      <label class="fl">شماره تماس شما (اختیاری)</label>
+      <input id="mobile" placeholder="09xxxxxxxxx" autocomplete="off" style="direction:ltr;text-align:left">
+    </div>
+    <button class="btn" id="btnSubmit">ثبت و ارسال درخواست</button>
+    <button class="btn ghost" id="btnBack">تغییر کد</button>
+  </div>
+
+  <!-- STEP 3: done -->
+  <div id="step-done" class="hidden">
+    <div class="done">
+      <div class="ico">✓</div>
+      <h2>درخواست شما ثبت شد</h2>
+      <p id="doneMsg">درخواست شما با موفقیت ثبت و به پذیرش اطلاع داده شد. به‌زودی پیگیری می‌شود.</p>
+      <button class="btn ghost" id="btnAnother">ثبت درخواست دیگر</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API=(location.protocol==='file:'||!location.host)?'http://localhost:8000':'';
+const $=s=>document.querySelector(s);
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const initials=s=>(s||'').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase()||'—';
+async function api(path,opts={}){
+  const r=await fetch(API+path,{headers:{'Content-Type':'application/json'},...opts});
+  const ct=r.headers.get('content-type')||'';
+  const body=ct.includes('json')?await r.json():await r.text();
+  if(!r.ok){const e=new Error((body&&body.error)||('HTTP '+r.status));e.body=body;e.status=r.status;throw e;}
+  return body;
+}
+function show(step){['token','request','done'].forEach(s=>$('#step-'+s).classList.toggle('hidden',s!==step));}
+function note(el,msg,kind){el.className='note '+(kind||'err')+(msg?' show':'');el.textContent=msg||'';}
+
+let activeCode=null;
+
+async function validate(){
+  const token=$('#token').value.trim();
+  note($('#tokErr'),'');
+  if(!token){note($('#tokErr'),'لطفاً کد دسترسی را وارد کنید.');return;}
+  $('#btnValidate').disabled=true;
+  try{
+    const r=await api('/api/request/validate?token='+encodeURIComponent(token));
+    activeCode=r.code;
+    $('#ctxTitle').textContent=activeCode.title||'درخواست خدمات';
+    $('#ctxDetails').textContent=activeCode.details||'';
+    const thumb=$('#ctxThumb');
+    if(activeCode.has_image&&activeCode.image){
+      thumb.innerHTML=`<img src="${API}/codes/${encodeURIComponent(activeCode.image)}" onerror="this.remove();this.parentElement.textContent='${esc(initials(activeCode.title))}'">`;
+    }else{ thumb.textContent=initials(activeCode.title); }
+    note($('#reqErr'),''); $('#message').value=''; $('#mobile').value='';
+    show('request'); $('#message').focus();
+  }catch(e){
+    note($('#tokErr'), e.status===404?'کد نامعتبر یا غیرفعال است.':'خطا در بررسی کد. دوباره تلاش کنید.');
+  }finally{ $('#btnValidate').disabled=false; }
+}
+async function submitReq(){
+  const message=$('#message').value.trim();
+  const guest_mobile=$('#mobile').value.trim();
+  note($('#reqErr'),'');
+  if(!message){note($('#reqErr'),'لطفاً متن درخواست را بنویسید.');return;}
+  if(!activeCode){show('token');return;}
+  $('#btnSubmit').disabled=true;
+  try{
+    const r=await api('/api/request/submit',{method:'POST',
+      body:JSON.stringify({token:activeCode.token,message,guest_mobile})});
+    $('#doneMsg').textContent = r.status==='sent'
+      ? 'درخواست شما با موفقیت ثبت و به پذیرش اطلاع داده شد. به‌زودی پیگیری می‌شود.'
+      : 'درخواست شما ثبت شد و در صف پیگیری قرار گرفت.';
+    show('done');
+  }catch(e){
+    note($('#reqErr'), e.status===429?'لطفاً چند لحظه صبر کنید و دوباره تلاش کنید.'
+      : e.status===404?'این کد دیگر معتبر نیست.':'ثبت درخواست ناموفق بود. دوباره تلاش کنید.');
+  }finally{ $('#btnSubmit').disabled=false; }
+}
+$('#btnValidate').onclick=validate;
+$('#token').addEventListener('keydown',e=>{if(e.key==='Enter')validate();});
+$('#btnSubmit').onclick=submitReq;
+$('#btnBack').onclick=()=>{activeCode=null;show('token');$('#token').focus();};
+$('#btnAnother').onclick=()=>{activeCode=null;$('#token').value='';show('token');$('#token').focus();};
+</script>
+</body>
+</html>

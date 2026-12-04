@@ -1,0 +1,35 @@
+# Keep the build context (and image) lean — these are mounted as volumes or
+# are dev-only artifacts.
+.git
+.gitignore
+.venv
+venv
+env
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+*.egg-info
+build
+dist
+.pytest_cache
+.mypy_cache
+.ruff_cache
+htmlcov
+.coverage
+
+# Secrets (provided at runtime via --env-file / compose env_file)
+.env
+
+# Volume-backed: never bake weights or runtime data into the image
+models/
+data/
+
+# Dev-only
+tests/
+docs/
+*.ipynb
+*.zip
+docker-compose.override.yml
+.vscode
+.idea
