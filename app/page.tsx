@@ -130,6 +130,7 @@ export default function Page() {
       </section>
 
       <HomeCatalog kind="venue" id="halls" title="سالن‌ها" description="سالن‌های منتشرشده را ببین؛ جزئیات ظرفیت، امکانات و درخواست اجاره در صفحهٔ هر سالن است." />
+      <div className={s.yaldaOuter}><Link className={s.outline} href="/yasuj/">معرفی سالن‌های یاسوج، بدون رزرو ↙</Link></div>
       <section className={s.newSection} id="spaces" aria-labelledby="spaces-title">
         <div className={s.newSectionHead}><div><p className={s.newKicker}>با چه هدفی فضا می‌خوای؟</p><h2 id="spaces-title">فضاها</h2><p>برای شروع، نوع برنامه‌ات رو انتخاب کن؛ نتیجه‌ها از فهرست سالن‌های ای‌سالن میان.</p></div></div>
         <div className={s.useCases}>

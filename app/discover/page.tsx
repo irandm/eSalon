@@ -50,6 +50,7 @@ export default function DiscoverPage() {
         <Suspense fallback={<CatalogLoading />}>
           <CatalogContent />
         </Suspense>
+        <p><Link className={styles.headerLink} href="/yasuj/">معرفی سالن‌های یاسوج، بدون رزرو <ArrowLeft size={16} aria-hidden="true" /></Link></p>
       </main>
       <footer className={styles.footer}>
         <span>ای‌سالن · رزرو و مدیریت رویداد</span>
