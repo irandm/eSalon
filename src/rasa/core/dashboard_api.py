@@ -281,7 +281,26 @@ class DashboardAPI:
         app.router.add_post("/api/analytics/copilot", self._copilot)
         app.router.add_get("/profiles/{fname}", self._profile_image)
         if self._static_file and os.path.exists(self._static_file):
-            app.router.add_get("/", self._index)
+            landing = os.path.join(self._static_dir or "", "esalon", "index.html")
+            yalda = os.path.join(self._static_dir or "", "esalon", "yalda.html")
+
+            def page_handler(path):
+                async def serve_page(request):
+                    return web.FileResponse(path)
+                return serve_page
+
+            use_landing = (
+                bool(self._static_dir)
+                and os.path.isfile(landing)
+                and os.getenv("ESALON_HOME", "landing").strip().lower() != "avatar"
+            )
+            app.router.add_get("/", page_handler(landing) if use_landing else self._index)
+            app.router.add_get("/avatar.html", self._index)
+            app.router.add_get("/avatar", self._index)
+            if self._static_dir and os.path.isfile(yalda):
+                app.router.add_get("/yalda", page_handler(yalda))
+                app.router.add_get("/yalda/", page_handler(yalda))
+                app.router.add_get("/یلدا", page_handler(yalda))
             if self._static_dir and os.path.isdir(self._static_dir):
                 app.router.add_static("/", self._static_dir, show_index=False)
 

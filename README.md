@@ -76,7 +76,9 @@ python scripts/setup_models.py   # fetch YOLO weights into ./models (if missing)
 python -m rasa                # full pipeline (needs a mic + camera)
 ```
 
-Open **http://localhost:8000/** for the avatar and **http://localhost:8000/dashboard.html** for the executive console.
+Open **http://localhost:8000/** for the eSalon landing page, **http://localhost:8000/avatar.html** for the original avatar, **http://localhost:8000/yalda** for the sample event page, and **http://localhost:8000/dashboard.html** for the executive console.
+
+The responsive landing files are under `web/esalon/`. The initial `catalog.json` contains clearly labelled sample categories and visual assets, not live venues or available reservations. Supply verified listings before enabling booking or publishing actual events. The sample Yalda page has no ticketing or announced date; both `/yalda` and `/یلدا` serve it. Set `ESALON_HOME=avatar` in the process environment (or Docker `.env`) and restart to make the avatar the root page again. The original avatar and dashboard files are unchanged.
 
 ## 🐳 Run with Docker
 
