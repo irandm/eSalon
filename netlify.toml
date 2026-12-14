@@ -1,0 +1,10 @@
+[build]
+  command = "pnpm install --frozen-lockfile && pnpm build"
+  publish = "out"
+[build.environment]
+  NODE_VERSION = "22"
+  PNPM_VERSION = "10.30.3"
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

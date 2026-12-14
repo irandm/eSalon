@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { RouteGuide } from "./route-guide";
 import { HomeCatalog } from "./home-catalog";
+import { YasujDirectory } from "./yasuj/directory";
 import s from "./landing.module.css";
 
 export const metadata: Metadata = {
@@ -98,6 +99,7 @@ export default function Page() {
         </Link>
         <nav aria-label="منوی اصلی">
           <a href="#halls">سالن‌ها</a>
+          <a href="#yasuj-directory">یاسوج</a>
           <a href="#spaces">فضاها</a>
           <a href="#events">رویدادها</a>
           <a href="#services">خدمات</a>
@@ -132,7 +134,7 @@ export default function Page() {
 
       <div className={s.signatureStrip}><span>فضا / تجهیزات / رویداد</span><span>از یاسوج، برای رویدادهای شما</span><span dir="ltr">SPACE TO EXPERIENCE ↗</span></div>
       <HomeCatalog kind="venue" id="halls" title="فضای مناسب را پیدا کنید." description="سالن‌های منتشرشده، ظرفیت، امکانات و درخواست اجاره؛ همه در یک فهرست." />
-      <div className={s.yaldaOuter}><Link className={s.outline} href="/yasuj/">معرفی سالن‌های یاسوج، بدون رزرو ↙</Link></div>
+      <YasujDirectory featured />
       <section className={s.newSection} id="spaces" aria-labelledby="spaces-title">
         <div className={s.newSectionHead}><div><p className={s.newKicker}>۰۲ / انتخاب فضا</p><h2 id="spaces-title">هر برنامه، فضای خودش.</h2><p>نوع برنامه را انتخاب کنید و فهرست فضاهای منتشرشده را ببینید.</p></div></div>
         <div className={s.useCases}>
