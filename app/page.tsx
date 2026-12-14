@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { RouteGuide } from "./route-guide";
 import { HomeCatalog } from "./home-catalog";
+import { YasujDirectory } from "./yasuj/directory";
 import s from "./landing.module.css";
 
 export const metadata: Metadata = {
@@ -98,8 +99,10 @@ export default function Page() {
         </Link>
         <nav aria-label="منوی اصلی">
           <a href="#halls">سالن‌ها</a>
+          <a href="#yasuj-directory">یاسوج</a>
           <a href="#spaces">فضاها</a>
           <a href="#events">رویدادها</a>
+          <a href="#services">خدمات</a>
           <a href="#guide">راهنمای شروع</a>
           <a href="#organizers">برگزارکنندگان</a>
           <a href="#faq">پرسش‌های رایج</a>
@@ -111,36 +114,52 @@ export default function Page() {
 
       <section className={s.newHero} id="main-content" aria-labelledby="hero-title">
         <div className={s.intro}>
-          <p className={s.newKicker}>رزرو سالن، کشف رویداد و تجربهٔ فضا</p>
-          <h1 id="hero-title">کدوم سالن؟<br /><em>ای‌سالن.</em></h1>
-          <p>برای اتفاق بعدی‌ات فضا پیدا کن، بلیت بگیر یا رویدادت رو از برنامه‌ریزی تا پذیرش مدیریت کن.</p>
+          <p className={s.newKicker}>کهگیلویه و بویراحمد  /  زیرساخت رویداد</p>
+          <h1 id="hero-title">هر رویداد،<br /><em>از یک فضا</em><br />شروع می‌شود.</h1>
+          <p>از انتخاب سالن و اجاره تجهیزات تا بلیت، پذیرش و صدور گواهی؛ تمام مسیر برگزاری رویداد در ایسالن.</p>
           <form action="/discover/" className={s.homeSearch} role="search">
             <label className={s.visuallyHidden} htmlFor="home-kind">نوع جست‌وجو</label>
             <select id="home-kind" name="kind" defaultValue="venue"><option value="venue">سالن</option><option value="event">رویداد</option></select>
             <label className={s.visuallyHidden} htmlFor="home-q">نام یا شهر</label>
-            <input id="home-q" name="q" maxLength={120} placeholder="نام یا شهر…" />
+            <input id="home-q" name="q" maxLength={120} placeholder="نام سالن، یاسوج یا شهر…" />
             <button type="submit">جست‌وجو <ArrowLeft size={17} aria-hidden="true" /></button>
           </form>
           <div className={s.heroLinks}><Link href="/discover/?kind=venue">دیدن سالن‌ها</Link><Link href="/discover/?kind=event">دیدن رویدادها</Link><Link href="/dashboard/">پنل مدیریت</Link></div>
         </div>
         <div className={s.newPhoto}>
           <Image src="/landing/hero.webp" alt="تصویر مفهومی یک فضای فرهنگی با پلکان منحنی" fill priority sizes="(max-width: 720px) 100vw, 52vw" />
-          <span>تصویر مفهومی</span>
+          <span>تصویر مفهومی فضای رویداد</span><div className={s.photoIndex} aria-hidden="true"><b>eSalon.</b><small>01 / THE SPACE</small></div>
         </div>
       </section>
 
-      <HomeCatalog kind="venue" id="halls" title="سالن‌ها" description="سالن‌های منتشرشده را ببین؛ جزئیات ظرفیت، امکانات و درخواست اجاره در صفحهٔ هر سالن است." />
-      <div className={s.yaldaOuter}><Link className={s.outline} href="/yasuj/">معرفی سالن‌های یاسوج، بدون رزرو ↙</Link></div>
+      <div className={s.signatureStrip}><span>فضا / تجهیزات / رویداد</span><span>از یاسوج، برای رویدادهای شما</span><span dir="ltr">SPACE TO EXPERIENCE ↗</span></div>
+      <HomeCatalog kind="venue" id="halls" title="فضای مناسب را پیدا کنید." description="سالن‌های منتشرشده، ظرفیت، امکانات و درخواست اجاره؛ همه در یک فهرست." />
+      <YasujDirectory featured />
       <section className={s.newSection} id="spaces" aria-labelledby="spaces-title">
-        <div className={s.newSectionHead}><div><p className={s.newKicker}>با چه هدفی فضا می‌خوای؟</p><h2 id="spaces-title">فضاها</h2><p>برای شروع، نوع برنامه‌ات رو انتخاب کن؛ نتیجه‌ها از فهرست سالن‌های ای‌سالن میان.</p></div></div>
+        <div className={s.newSectionHead}><div><p className={s.newKicker}>۰۲ / انتخاب فضا</p><h2 id="spaces-title">هر برنامه، فضای خودش.</h2><p>نوع برنامه را انتخاب کنید و فهرست فضاهای منتشرشده را ببینید.</p></div></div>
         <div className={s.useCases}>
-          {[["سالن همایش","همایش","برای ارائه، سخنرانی و نشست جمعی"],["فضای کارگاه","کارگاه","برای آموزش و کار گروهی"],["استودیو","استودیو","برای ضبط و تولید محتوا"]].map(([label, query, desc], i) => <Link key={query} href={{pathname:"/discover/",query:{kind:"venue",q:query}}}><b>{["۰۱","۰۲","۰۳"][i]}</b><h3>{label}</h3><p>{desc}</p><span aria-hidden="true">↙</span></Link>)}
+          {[["سالن همایش","همایش","برای ارائه، سخنرانی و نشست جمعی"],["فضای کارگاه","کارگاه","برای آموزش و کار گروهی"],["استودیو","استودیو","برای ضبط و تولید محتوا"],["تالار مراسم","تالار","برای جشن و گردهمایی"],["فضای نمایشگاهی","نمایشگاه","برای معرفی و ارائه محصولات"],["سالن جلسات","جلسه","برای نشست‌های سازمانی"]].map(([label, query, desc], i) => <Link key={query} href={{pathname:"/discover/",query:{kind:"venue",q:query}}}><b>{["۰۱","۰۲","۰۳","۰۴","۰۵","۰۶"][i]}</b><h3>{label}</h3><p>{desc}</p><span aria-hidden="true">↙</span></Link>)}
         </div>
       </section>
       <HomeCatalog kind="event" id="events" title="رویدادها" description="رویدادهای منتشرشده را ببین و اگر بلیت در دسترس بود، از صفحهٔ همان رویداد اقدام کن." />
-      <Link href="/yalda/" className={s.yaldaBanner}>
-        <div><span>نمونهٔ صفحهٔ اختصاصی رویداد</span><h2>یلدا، یک شب برای باهم‌بودن.</h2><p>صفحهٔ نمونه با معرفی، راهنمای فضا و پرسش‌های متداول.</p><strong>دیدن صفحهٔ یلدا ↙</strong></div><b aria-hidden="true">یلدا</b>
-      </Link>
+      <section id="services" className={s.servicePanel} aria-labelledby="services-title">
+        <div className={s.serviceIntro}>
+          <p className={s.eyebrow}>۰۳ / خدمات یکپارچه</p>
+          <h2 id="services-title">یک رویداد.<br />یک پلتفرم.</h2>
+          <p>برای هر مرحله از برگزاری، مسیر مشخصی داشته باشید؛ از انتخاب فضا تا گزارش پایانی.</p>
+          <Link className={s.primary} href="/customer/">شروع برنامه‌ریزی <ArrowLeft size={18} aria-hidden="true" /></Link>
+        </div>
+        <div className={s.serviceRows}>
+          {[
+            ["۰۱","اجاره سالن و فضا","جست‌وجو، ظرفیت و زمان رزرو","/discover/?kind=venue"],
+            ["۰۲","اجاره تجهیزات","تجهیزات قابل ارائه در پنل مشتری","/customer/"],
+            ["۰۳","مدیریت رویداد و بلیت","تعریف رویداد و مدیریت ثبت‌نام","/dashboard/"],
+            ["۰۴","پذیرش و حضور و غیاب","ثبت ورود شرکت‌کنندگان","/dashboard/"],
+            ["۰۵","گواهی و گزارش","صدور گواهی حضور و گزارش رویداد","/dashboard/"]
+          ].map(([n,title,desc,href]) => <Link key={n} href={href}><span>{n}</span><div><h3>{title}</h3><p>{desc}</p></div><ArrowUpLeft aria-hidden="true" size={22} /></Link>)}
+        </div>
+      </section>
+      <div className={s.yaldaOuter}><Link className={s.outline} href="/yalda/">مشاهده نمونه صفحه رویداد یلدا ↙</Link></div>
 
       <section className={s.features} aria-label="امکانات ای‌سالن">
         {features.map(({ icon: Icon, title, text }) => (
@@ -229,7 +248,7 @@ export default function Page() {
             ای‌سالن <small>e Salon</small>
           </span>
         </Link>
-        <p>رزرو، بلیت و مدیریت رویداد</p>
+        <p>یاسوج، مرکز رشد آزادان<br />رزرو سالن، تجهیزات و مدیریت رویداد</p>
         <nav aria-label="پیوندهای پایین صفحه">
           <Link href="/customer/">پنل مشتری</Link>
           <Link href="/dashboard/">پنل مدیریت</Link>
