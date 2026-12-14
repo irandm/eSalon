@@ -1,5 +1,5 @@
 // Public directory research reviewed 2026-12-15. Not bookable inventory.
-export type LocalVenue={id:string;title:string;category:string;address:string;source:string;map?:string;status:"directory"|"historical"|"institutional";gallery?:string;illustration?:string};
+export type LocalVenue={id:string;title:string;category:string;address:string;source:string;map?:string;status:"directory"|"historical"|"institutional";gallery?:string;photos?:string[];photoLabel?:string;photoCredit?:string};
 export const localVenues:LocalVenue[] = [
   {
     "id": "balout",
@@ -9,8 +9,7 @@ export const localVenues:LocalVenue[] = [
     "source": "https://bilbooard.ir/yasuj/b/talar-baloot",
     "map": "https://www.google.com/maps/search/?api=1&query=MHW9%2BQW3%20%DB%8C%D8%A7%D8%B3%D9%88%D8%AC%20%D8%A7%DB%8C%D8%B1%D8%A7%D9%86&query_place_id=ChIJ6zXAzu-ksD8RQudZhub-6jo",
     "status": "directory",
-    "gallery": "https://www.bia2aroosi.com/54530/تالار-بلوط",
-    "illustration": "/yasuj/balout.webp"
+    "gallery": "https://www.bia2aroosi.com/54530/تالار-بلوط"
   },
   {
     "id": "star",
@@ -19,7 +18,7 @@ export const localVenues:LocalVenue[] = [
     "address": "یاسوج، نشانی دقیق نیازمند استعلام",
     "source": "https://bilbooard.ir/yasuj/c/events-photography",
     "status": "directory",
-    "illustration": "/yasuj/setareh.webp"
+    "gallery": "https://mail.senfyab.com/12032"
   },
   {
     "id": "hotel",
@@ -28,8 +27,13 @@ export const localVenues:LocalVenue[] = [
     "address": "بلوار نماز",
     "source": "https://bilbooard.ir/yasuj/b/hotel-parsian-yasuj",
     "status": "directory",
-    "gallery": "https://tikhotel.com/hotels/iran/yasuj/parsianazadi",
-    "illustration": "/yasuj/parsian.webp"
+    "gallery": "https://soltansafar.com/YasujHotels/ParsianAzadiHotel.html",
+    "photos": [
+      "https://soltansafar.com/properties/814/original/ParsianAzadiHotel-1639992.jpg",
+      "https://soltansafar.com/properties/814/original/ParsianAzadiHotel-1639993.jpg"
+    ],
+    "photoLabel": "تصاویر هتل؛ نه لزوماً سالن اجتماعات",
+    "photoCredit": "سلطان سفر / جاباما"
   },
   {
     "id": "laleh",
@@ -89,7 +93,12 @@ export const localVenues:LocalVenue[] = [
     "address": "یاسوج، نشانی دقیق نیازمند استعلام",
     "source": "https://www.bia2aroosi.com/87384/تشریفات-آریایی-پیوند",
     "status": "directory",
-    "gallery": "https://www.bia2aroosi.com/87384/تشریفات-آریایی-پیوند"
+    "gallery": "https://www.bia2aroosi.com/87384/تشریفات-آریایی-پیوند",
+    "photos": [
+      "https://www.bia2aroosi.com/gallery/87384-110074.jpg"
+    ],
+    "photoLabel": "تصویر منتشرشده برای مجموعه",
+    "photoCredit": "بیاتو عروسی"
   },
   {
     "id": "sepahan",
@@ -130,7 +139,8 @@ export const localVenues:LocalVenue[] = [
     "address": "دانشگاه یاسوج، پشت کتابخانه مرکزی",
     "source": "https://t.me/s/uniyasuj_ir/1114",
     "map": "https://www.google.com/maps/search/?api=1&query=MH2V%2BHF7%20%DB%8C%D8%A7%D8%B3%D9%88%D8%AC%20%D8%A7%DB%8C%D8%B1%D8%A7%D9%86&query_place_id=ChIJ86ffWXO7sD8Rjjf_FcwzGpU",
-    "status": "institutional"
+    "status": "institutional",
+    "gallery": "https://sedayejonoob.ir/گزارش-تصویری-آیین-تجلیل-از-گروه-های-ج/"
   },
   {
     "id": "izad",
@@ -157,7 +167,13 @@ export const localVenues:LocalVenue[] = [
     "address": "بیمارستان شهید دکتر جلیل",
     "source": "https://www.tmi-co.ir/projects/سالن-آمفی-تئاتر-بیمارستان-شهید-دکتر-جل/",
     "status": "institutional",
-    "gallery": "https://www.tmi-co.ir/projects/سالن-آمفی-تئاتر-بیمارستان-شهید-دکتر-جل/"
+    "gallery": "https://www.tmi-co.ir/projects/سالن-آمفی-تئاتر-بیمارستان-شهید-دکتر-جل/",
+    "photos": [
+      "https://www.tmi-co.ir/wp-content/uploads/2022/01/%D8%B3%D8%A7%D9%84%D9%86-%D8%A2%D9%85%D9%81%DB%8C-%D8%AA%D8%A6%D8%A7%D8%AA%D8%B1-10.jpg",
+      "https://www.tmi-co.ir/wp-content/uploads/2022/01/%D8%B3%D8%A7%D9%84%D9%86-%D9%87%D9%85%D8%A7%DB%8C%D8%B4-7.jpg"
+    ],
+    "photoLabel": "تصاویر پروژه سالن، اجرای ۱۳۹۷–۱۳۹۸",
+    "photoCredit": "شرکت تجهیزات مدارس ایران"
   },
   {
     "id": "jorjani",
@@ -203,5 +219,5 @@ export const localVenues:LocalVenue[] = [
     "status": "directory"
   }
 ];
-export const featuredVenueIds=["balout","hotel","star","zeytoon","askarian","expo"];
+export const featuredVenueIds=["hotel","peyvand","jalil","balout","star","askarian"];
 export const statusLabel={directory:"نیازمند استعلام",historical:"فهرست سال ۱۳۹۸؛ فعالیت فعلی نامشخص",institutional:"نیازمند هماهنگی سازمانی"};
